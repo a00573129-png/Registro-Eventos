@@ -44,7 +44,7 @@ export function renderFood(box, ctx) {
       ${rows.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>Asistente</th><th>Alimentación</th>
         ${healthAllowed ? '<th>Alergias</th><th>Restricciones</th><th>Observaciones</th>' : ''}<th class="actions"></th></tr></thead>
         <tbody>${rows.map((r) => `<tr>
-          <td><div class="cell-main">${esc(fullName(r.person))}</div><div class="cell-sub">${esc(r.person?.email)}</div></td>
+          <td><div class="cell-main">${esc(fullName(r.person))}</div><div class="cell-sub">${esc([r.person?.position, r.person?.organization].filter(Boolean).join(' · '))}</div></td>
           <td>${esc(r.diet_type === 'otra' ? `Otra: ${r.diet_other || ''}` : DIETS[r.diet_type] || 'Sin especificar')}</td>
           ${healthAllowed ? `<td>${r.health?.has_allergies ? `<strong style="color:var(--danger)">${esc((r.health.allergies || []).join(', '))}</strong>` : '<span class="muted">No</span>'}</td>
             <td>${r.health?.has_restrictions ? esc(r.health.restrictions || 'Sí') : '<span class="muted">No</span>'}</td>
@@ -57,7 +57,7 @@ export function renderFood(box, ctx) {
 
   box.querySelector('#only').onchange = (e) => { ui.onlySpecial = e.target.checked; renderFood(box, ctx); };
   box.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () =>
-    openAttendeeForm({ event, reg: ctx.regs.find((r) => r.id === b.dataset.edit), healthAllowed, onSaved: ctx.reload }));
+    openAttendeeForm({ event, reg: ctx.regs.find((r) => r.id === b.dataset.edit), healthAllowed, onSaved: ctx.reload, regs: ctx.regs }));
   box.querySelectorAll('[data-cat]').forEach((b) => b.onclick = () => {
     try { exportCatering(b.dataset.cat, event, ctx.regs, { sensitive: healthAllowed }); toast('Resumen generado.'); } catch (e) { toast(errMsg(e), 'error'); }
   });

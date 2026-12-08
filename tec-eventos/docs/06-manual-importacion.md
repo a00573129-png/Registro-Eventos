@@ -2,10 +2,12 @@
 
 ## Antes de empezar
 
-- Formatos aceptados: **.csv, .xlsx, .xls** (máximo 10 MB). Se lee la primera hoja del archivo.
-- La primera fila debe tener los encabezados.
-- Obligatorios por persona: **Nombre**, **Apellidos** y **Correo electrónico**. Si el archivo trae una sola columna con el nombre completo, la plataforma lo divide automáticamente.
-- Puede descargar una plantilla ya adaptada al evento en el paso 1 (**Descargar plantilla de Excel**). En la carpeta `docs/` también hay un ejemplo: `plantilla_asistentes.csv`.
+- Sirve cualquier lista en **Excel (.xlsx, .xls) o CSV** (máximo 10 MB). Se lee la primera hoja.
+- El CSV puede estar separado por comas o por punto y coma, y guardado desde Excel con o sin UTF-8: los acentos se leen bien en ambos casos.
+- **No se necesita plantilla.** La primera fila debe tener encabezados, pero pueden llamarse como quieras: en el paso 2 eliges qué columna es cuál.
+- **Lo único obligatorio es el nombre de cada persona**: en dos columnas (Nombre y Apellidos) o en una (Nombre completo, que se divide automáticamente).
+- Lo recomendable es incluir también **Puesto** y **Procedencia** (escuela, empresa u organización, escrita libremente).
+- La pantalla de importación muestra estas indicaciones y un ejemplo.
 
 ## Paso 1 · Archivo
 
@@ -24,7 +26,7 @@ Opciones:
 
 | Campo | Ejemplos aceptados |
 |---|---|
-| Escuela | "Escuela de Negocios", "Negocios", "EN" · "Humanidades", "EHE" · "Ciencias Sociales", "ECSG" · "Ingeniería", "EIC" · "Externo", "Otra" |
+| Procedencia / Escuela | Texto libre. Si menciona una escuela del Tec ("Negocios", "EN", "Ingeniería", "EIC"…), se clasifica en esa escuela para los reportes. Cualquier otra ("Escuela de Derecho UANL", "CEMEX") se guarda tal cual y se clasifica como Otra / Externo. |
 | Tipo de invitado | Estudiante/Alumno · Profesor/Docente · Colaborador/Staff · Directivo/Director · Externo/Invitado · Ponente/Speaker |
 | Estatus | Registrado · Confirmado · Pendiente · Asistió · No asistió · Canceló |
 | Requiere alimentos | Sí / No |
@@ -33,7 +35,7 @@ Opciones:
 
 ## Paso 3 · Vista previa y corrección
 
-La plataforma muestra cuántas filas son **nuevas y válidas**, cuántas **ya están registradas** y cuántas tienen **errores** (correo inválido, nombre faltante, escuela no reconocida o duplicado dentro del archivo).
+La plataforma muestra cuántas filas son **nuevas y válidas**, cuántas **ya están registradas** y cuántas tienen **errores** (nombre o apellidos faltantes, correo mal escrito o persona repetida en el archivo). Para detectar repetidos se usa el correo; si no hay correo, el nombre completo.
 
 - Corrija los errores directamente en las celdas marcadas en rojo. La validación se actualiza al momento.
 - **Descargar errores** genera un CSV con las filas problemáticas para corregirlas en Excel.

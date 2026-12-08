@@ -1,18 +1,18 @@
 // Asistente de importación de registros desde CSV o Excel
 import { state } from '../../state.js';
 import { importRows } from '../../data.js';
-import { esc, icon, refreshIcons, options, toast, errMsg, isValidEmail, fmtNum, setBusy, confirmDialog } from '../../ui.js';
+import { esc, icon, refreshIcons, options, toast, errMsg, isValidEmail, fmtNum, setBusy, confirmDialog, schoolFromText } from '../../ui.js';
 import { GUEST_TYPES, STANDARD_FIELDS } from '../../constants.js';
-import { readFile, autoMap, buildRow, TARGETS } from '../../lib/importer.js';
+import { readFile, autoMap, buildRow, TARGETS, personKey } from '../../lib/importer.js';
 import { exportCSV, exportXLSX } from '../../lib/exporter.js';
 
-const EDITABLE = [['first_name', 'Nombre'], ['last_name', 'Apellidos'], ['email', 'Correo'], ['school_id', 'Escuela']];
+const EDITABLE = [['first_name', 'Nombre'], ['last_name', 'Apellidos'], ['position', 'Puesto'], ['organization', 'Procedencia'], ['email', 'Correo']];
 
 // ctx: { event, regs, healthAllowed, reload, ui }
 export function renderImport(box, ctx) {
   const { event, healthAllowed } = ctx;
   const custom = event.form_config?.custom || [];
-  const st = { step: 1, file: null, headers: [], raw: [], mapping: {}, defaults: { school_id: '', guest_type: 'estudiante' }, mode: 'skip', overrides: {}, results: [], filter: 'errors', outcome: null };
+  const st = { step: 1, file: null, headers: [], raw: [], mapping: {}, defaults: { school_id: '', guest_type: 'auto' }, mode: 'skip', overrides: {}, results: [], filter: 'errors', outcome: null };
 
   if (!event.allow_import || !event.registration_open) {
     box.innerHTML = `<div class="notice warn">${icon('lock')}<div>La importación está deshabilitada para este evento. Actívala en <a href="#/eventos/${event.id}/editar">Configuración de registro</a>.</div></div>`;
@@ -32,22 +32,22 @@ export function renderImport(box, ctx) {
     box.innerHTML = `${stepsHTML()}
       <div class="grid-2">
         <div>
-          <label class="dropzone" id="drop" tabindex="0">
+          <label class="dropzone" id="drop" tabindex="0" style="height:100%">
             ${icon('upload-cloud')}<h3 style="font-size:1.25rem">Arrastra aquí tu archivo</h3>
-            <p class="muted">o haz clic para seleccionarlo · CSV, XLSX o XLS · máximo 10 MB</p>
+            <p class="muted">o haz clic para seleccionarlo<br>Excel o CSV · máximo 10 MB</p>
             <input type="file" id="file" accept=".csv,.txt,.xlsx,.xls" hidden>
           </label>
         </div>
         <div>
-          <h3 style="font-size:1.125rem;margin-bottom:8px">Recomendaciones</h3>
-          <ul style="padding-left:18px;color:var(--ink-2)">
-            <li>La primera fila debe contener los encabezados de las columnas.</li>
-            <li>Nombre, apellidos y correo son obligatorios para cada persona.</li>
-            <li>La escuela puede escribirse completa o con sus siglas (EN, EHE, ECSG, EIC).</li>
-            <li>Las alergias pueden separarse con comas: “Gluten, Soya”.</li>
-            <li>Antes de guardar podrás revisar y corregir cada fila.</li>
-          </ul>
-          <button class="btn" id="tpl">${icon('file-spreadsheet')} Descargar plantilla de Excel</button>
+          <h3 style="font-size:1.25rem;margin-bottom:8px">Qué archivo puedes subir</h3>
+          <p>Cualquier lista en <strong>Excel (.xlsx, .xls)</strong> o <strong>CSV</strong>, separada por comas o punto y coma. No necesitas una plantilla: en el siguiente paso eliges qué columna es cuál.</p>
+          <p><strong>Solo es obligatorio el nombre de cada persona</strong>: puede venir en dos columnas (Nombre y Apellidos) o en una sola (Nombre completo). Todo lo demás es opcional.</p>
+          <div class="table-wrap" style="margin:12px 0 8px"><table class="table">
+            <thead><tr><th>Nombre</th><th>Apellidos</th><th>Puesto</th><th>Procedencia</th></tr></thead>
+            <tbody><tr><td>Ana</td><td>García López</td><td>Gerente de compras</td><td>CEMEX</td></tr>
+              <tr><td>Luis</td><td>Treviño</td><td>Estudiante</td><td>Escuela de Negocios</td></tr></tbody></table></div>
+          <p class="hint">Columnas opcionales que también se reconocen: correo, teléfono, escuela, tipo de invitado, estatus, alimentación, alergias y restricciones. Los encabezados pueden escribirse a tu manera (“Empresa”, “Institución”, “Cargo”, “E-mail”…).</p>
+          <button class="btn" id="tpl">${icon('file-spreadsheet')} Descargar ejemplo (opcional)</button>
         </div>
       </div>`;
     const input = box.querySelector('#file'); const drop = box.querySelector('#drop');
@@ -61,11 +61,11 @@ export function renderImport(box, ctx) {
 
   function template() {
     const std = event.form_config?.standard || {};
-    const headers = ['Nombre', 'Apellidos', 'Correo electrónico',
+    const headers = ['Nombre', 'Apellidos', 'Puesto', 'Procedencia',
       ...Object.entries(STANDARD_FIELDS).filter(([k]) => std[k]?.enabled !== false).map(([, l]) => l),
-      'Escuela', 'Tipo de invitado', 'Estatus de registro', ...custom.map((c) => c.label)];
+      ...custom.map((c) => c.label)];
     if (event.food_enabled) headers.push('Requiere alimentos', 'Tipo de alimentación', ...(healthAllowed ? ['Alergias', 'Restricciones alimentarias'] : []));
-    const example = { Nombre: 'Ana', Apellidos: 'García López', 'Correo electrónico': 'ana.garcia@tec.mx', Escuela: 'Escuela de Negocios', 'Tipo de invitado': 'Estudiante', 'Estatus de registro': 'Registrado', 'Requiere alimentos': 'Sí', 'Tipo de alimentación': 'Vegetariana', Alergias: 'Cacahuates', 'Restricciones alimentarias': '' };
+    const example = { Nombre: 'Ana', Apellidos: 'García López', Puesto: 'Gerente de compras', Procedencia: 'CEMEX', 'Correo electrónico': 'ana.garcia@empresa.com', 'Requiere alimentos': 'Sí', 'Tipo de alimentación': 'Vegetariana', Alergias: 'Cacahuates', 'Restricciones alimentarias': '' };
     exportXLSX(`Plantilla_${event.name}`, [{ name: 'Asistentes', columns: headers.map((h) => ({ label: h, get: (r) => r[h] ?? '' })), rows: [example] }]);
   }
 
@@ -85,7 +85,7 @@ export function renderImport(box, ctx) {
     const targetOpts = [['', 'No importar'], ...TARGETS.filter((t) => healthAllowed || !t.sensitive).map((t) => [t.key, t.label + (t.required ? ' *' : '')]),
       ...custom.map((c) => [`custom:${c.key}`, `${c.label} (campo del evento)`])];
     box.innerHTML = `${stepsHTML()}
-      <p class="muted">Archivo <strong>${esc(st.file.name)}</strong> · ${fmtNum(st.raw.length)} filas. Revisa cómo se relaciona cada columna con los campos de la plataforma. Detectamos automáticamente las que reconocimos.</p>
+      <p class="muted">Archivo <strong>${esc(st.file.name)}</strong> · ${fmtNum(st.raw.length)} filas. Ya relacionamos las columnas que reconocimos. Revisa y ajusta las demás; las que no necesites, déjalas en “No importar”.</p>
       <div class="grid-2" style="align-items:start">
         <div class="map-grid">
           <div class="field-label">Columna del archivo</div><span></span><div class="field-label">Campo en la plataforma</div>
@@ -95,10 +95,10 @@ export function renderImport(box, ctx) {
         </div>
         <div class="panel">
           <h3 class="panel-title">Opciones de importación</h3>
-          <div class="field"><label for="d-school">Escuela si la celda está vacía o no se reconoce</label>
-            <select class="input" id="d-school">${options(state.schools, st.defaults.school_id, { placeholder: 'No asignar (marcar error si no se reconoce)' })}</select></div>
+          <div class="field"><label for="d-school">Clasificación por escuela si la fila no trae escuela ni procedencia</label>
+            <select class="input" id="d-school">${options(state.schools, st.defaults.school_id, { placeholder: 'Sin clasificar' })}</select></div>
           <div class="field" style="margin-top:12px"><label for="d-type">Tipo de invitado si no viene en el archivo</label>
-            <select class="input" id="d-type">${options(GUEST_TYPES, st.defaults.guest_type)}</select></div>
+            <select class="input" id="d-type">${options({ auto: 'Automático según la procedencia', ...GUEST_TYPES }, st.defaults.guest_type)}</select></div>
           <div class="field" style="margin-top:12px"><span class="field-label">Personas que ya están registradas en este evento</span>
             <label class="check"><input type="radio" name="mode" value="skip" ${st.mode === 'skip' ? 'checked' : ''}> Omitirlas (no modificar)</label>
             <label class="check"><input type="radio" name="mode" value="update" ${st.mode === 'update' ? 'checked' : ''}> Actualizar sus datos con los del archivo</label></div>
@@ -118,30 +118,33 @@ export function renderImport(box, ctx) {
     box.querySelector('#next').onclick = () => {
       const m = Object.values(st.mapping);
       const hasName = (m.includes('first_name') && m.includes('last_name')) || m.includes('full_name');
-      if (!hasName || !m.includes('email')) { toast('Relaciona al menos Nombre, Apellidos (o Nombre completo) y Correo electrónico.', 'warn', 6000); return; }
+      if (!hasName) { toast('Indica qué columna tiene el nombre: Nombre y Apellidos, o Nombre completo.', 'warn', 6000); return; }
       validate(); st.filter = st.results.some((r) => !r.valid) ? 'errors' : 'all'; st.step = 3; draw();
     };
   }
 
   // ---------------- Validación
   function validate() {
-    const existing = new Set(ctx.regs.map((r) => r.person?.email?.toLowerCase()));
+    const existing = new Set(ctx.regs.map((r) => personKey(r.person || {})));
     const opts = { mapping: st.mapping, defaults: st.defaults, customFields: custom, healthAllowed };
     const seen = new Map();
     st.results = st.raw.map((raw) => {
       const { data, errors } = buildRow(raw, opts);
       const ov = st.overrides[raw._row] || {};
       for (const [k, v] of Object.entries(ov)) {
-        if (k === 'school_id') { if (v) { data.school_id = Number(v); delete errors.school; } }
-        else { data[k] = k === 'email' ? v.trim().toLowerCase() : v.trim(); delete errors[k]; }
+        const val = k === 'email' ? v.trim().toLowerCase() : v.trim();
+        if (val) data[k] = val; else delete data[k];
+        delete errors[k];
+        if (k === 'organization' && !Object.values(st.mapping).includes('school')) data.school_id = schoolFromText(val) ?? undefined;
       }
       if (!data.first_name) errors.first_name = 'Falta el nombre';
       if (!data.last_name) errors.last_name = 'Faltan los apellidos';
-      if (!isValidEmail(data.email)) errors.email = data.email ? 'Correo inválido' : 'Falta el correo';
+      if (data.email && !isValidEmail(data.email)) errors.email = 'Correo inválido (corrígelo o bórralo)';
       let dup = null;
-      if (!errors.email) {
-        if (seen.has(data.email)) { errors.email = `Duplicado en el archivo (fila ${seen.get(data.email)})`; dup = 'file'; }
-        else { seen.set(data.email, raw._row); if (existing.has(data.email)) dup = 'event'; }
+      const key = personKey(data);
+      if (key && !errors.first_name && !errors.last_name) {
+        if (seen.has(key)) { errors.first_name = `Duplicado en el archivo (fila ${seen.get(key)})`; dup = 'file'; }
+        else { seen.set(key, raw._row); if (existing.has(key)) dup = 'event'; }
       }
       return { raw, data, errors, dup, valid: !Object.keys(errors).length };
     });
@@ -175,15 +178,13 @@ export function renderImport(box, ctx) {
         <tbody>${shown.slice(0, 500).map((r) => `<tr>
           <td>${r.raw._row}</td>
           ${EDITABLE.map(([k]) => {
-            const errKey = k === 'school_id' ? 'school' : k; const bad = r.errors[errKey];
-            if (!bad) return `<td>${esc(k === 'school_id' ? (state.schools.find((s) => s.id === r.data.school_id)?.code ?? '—') : r.data[k])}</td>`;
-            return `<td class="cell-error">${k === 'school_id'
-              ? `<select class="input input-sm" data-ov="${r.raw._row}" data-k="${k}">${options(state.schools, '', { placeholder: 'Selecciona' })}</select>`
-              : `<input data-ov="${r.raw._row}" data-k="${k}" value="${esc(r.data[k] ?? '')}" aria-label="${k}">`}</td>`;
+            const bad = r.errors[k];
+            if (!bad) return `<td>${esc(r.data[k] ?? '')}</td>`;
+            return `<td class="cell-error"><input data-ov="${r.raw._row}" data-k="${k}" value="${esc(r.data[k] ?? '')}" aria-label="${k}"></td>`;
           }).join('')}
           <td>${esc(GUEST_TYPES[r.data.guest_type])}</td>
           <td>${r.valid ? (r.dup === 'event' ? '<span class="badge plain">Ya registrada</span>' : '<span class="badge st-asistio">Lista</span>') : `<span style="color:var(--danger)">${esc(Object.values(r.errors).join(' · '))}</span>`}</td>
-        </tr>`).join('') || `<tr><td colspan="7" class="muted">Sin filas en esta vista.</td></tr>`}</tbody></table></div>
+        </tr>`).join('') || `<tr><td colspan="8" class="muted">Sin filas en esta vista.</td></tr>`}</tbody></table></div>
       ${shown.length > 500 ? `<p class="hint">Se muestran las primeras 500 filas de esta vista.</p>` : ''}
       <div class="form-actions">
         <button class="btn" id="cancel">Cancelar importación</button>

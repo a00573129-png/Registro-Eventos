@@ -186,6 +186,14 @@ select.input {
 
 .form-actions { display: flex; justify-content: flex-end; gap: var(--s-3); padding-top: var(--s-5); border-top: 1px solid var(--ink); margin-top: var(--s-5); position: sticky; bottom: 0; background: var(--bg); padding-bottom: var(--s-4); z-index: 5; }
 
+/* Secciones plegables del formulario de asistentes */
+details.more { border-top: 1px solid var(--line); margin-top: var(--s-5); padding-top: var(--s-3); }
+details.more > summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: var(--s-2); font-family: var(--font-serif); font-size: var(--fs-lg); font-weight: 600; padding: var(--s-2) 0; }
+details.more > summary::-webkit-details-marker { display: none; }
+details.more > summary::after { content: '+'; margin-left: auto; font-family: var(--font-sans); font-size: 1.4rem; color: var(--tec-blue); }
+details.more[open] > summary::after { content: '–'; }
+details.more > .fields { padding: var(--s-3) 0 var(--s-2); }
+
 /* Barra de filtros */
 .toolbar { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; margin-bottom: var(--s-4); }
 .toolbar .field { min-width: 170px; }

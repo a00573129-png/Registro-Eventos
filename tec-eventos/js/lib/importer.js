@@ -1,23 +1,23 @@
 // Lectura, mapeo, normalización y validación de archivos CSV / Excel
-import { isValidEmail } from '../ui.js';
+import { isValidEmail, schoolFromText } from '../ui.js';
 
 export const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '')
   .toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 
 // Campos de destino en la plataforma y sinónimos para detección automática
 export const TARGETS = [
-  { key: 'first_name', label: 'Nombre', required: true, syn: ['nombre', 'nombres', 'first name', 'name', 'primer nombre'] },
+  { key: 'first_name', label: 'Nombre', required: true, syn: ['nombre', 'nombres', 'first name', 'name', 'primer nombre', 'nombre s'] },
   { key: 'last_name', label: 'Apellidos', required: true, syn: ['apellidos', 'apellido', 'last name', 'surname', 'apellido paterno', 'primer apellido'] },
   { key: 'last_name_2', label: 'Segundo apellido (se une a Apellidos)', syn: ['apellido materno', 'segundo apellido'] },
-  { key: 'full_name', label: 'Nombre completo (se divide)', syn: ['nombre completo', 'full name', 'nombre y apellidos', 'participante', 'asistente'] },
-  { key: 'email', label: 'Correo electrónico', required: true, syn: ['correo', 'email', 'e mail', 'correo electronico', 'mail', 'correo institucional'] },
+  { key: 'full_name', label: 'Nombre completo (se divide en nombre y apellidos)', syn: ['nombre completo', 'full name', 'nombre y apellidos', 'nombre y apellido', 'participante', 'asistente', 'invitado', 'persona'] },
+  { key: 'position', label: 'Puesto', syn: ['puesto', 'cargo', 'position', 'job title', 'titulo', 'rol en la empresa', 'ocupacion'] },
+  { key: 'organization', label: 'Procedencia (escuela, empresa u organización)', syn: ['procedencia', 'empresa', 'organizacion', 'institucion', 'company', 'organization', 'dependencia', 'universidad', 'escuela o empresa', 'proviene de', 'de donde viene', 'origen'] },
+  { key: 'school', label: 'Escuela (texto libre)', syn: ['escuela', 'school', 'division', 'escuela nacional', 'facultad'] },
+  { key: 'email', label: 'Correo electrónico', syn: ['correo', 'email', 'e mail', 'correo electronico', 'mail', 'correo institucional'] },
   { key: 'phone', label: 'Teléfono', syn: ['telefono', 'tel', 'celular', 'phone', 'movil', 'whatsapp'] },
   { key: 'institutional_id', label: 'Matrícula / ID institucional', syn: ['matricula', 'id', 'nomina', 'numero de empleado', 'id institucional', 'student id'] },
-  { key: 'school', label: 'Escuela', syn: ['escuela', 'school', 'division', 'escuela nacional'] },
   { key: 'program', label: 'Carrera o programa', syn: ['carrera', 'programa', 'programa academico', 'program', 'major'] },
-  { key: 'organization', label: 'Empresa u organización', syn: ['empresa', 'organizacion', 'institucion', 'company', 'organization', 'dependencia'] },
-  { key: 'position', label: 'Cargo o puesto', syn: ['cargo', 'puesto', 'position', 'job title', 'titulo'] },
-  { key: 'guest_type', label: 'Tipo de invitado', syn: ['tipo de invitado', 'tipo', 'perfil', 'rol', 'tipo de asistente', 'categoria'] },
+  { key: 'guest_type', label: 'Tipo de invitado', syn: ['tipo de invitado', 'tipo', 'perfil', 'tipo de asistente', 'categoria'] },
   { key: 'status', label: 'Estatus de registro', syn: ['estatus', 'status', 'estado', 'estatus de registro'] },
   { key: 'requires_food', label: 'Requiere alimentos', syn: ['requiere alimentos', 'alimentos', 'comida', 'requiere comida'] },
   { key: 'diet_type', label: 'Tipo de alimentación', syn: ['tipo de alimentacion', 'dieta', 'alimentacion', 'preferencia alimentaria'] },
@@ -25,19 +25,28 @@ export const TARGETS = [
   { key: 'restrictions', label: 'Restricciones alimentarias', sensitive: true, syn: ['restricciones', 'restricciones alimentarias', 'no consume', 'alimentos que no consume'] },
 ];
 
+const TEC_SCHOOLS = { 1: 'Escuela de Negocios', 2: 'Escuela de Humanidades y Educación', 3: 'Escuela de Ciencias Sociales y Gobierno', 4: 'Escuela de Ingeniería y Ciencias' };
+
 export async function readFile(file) {
   const isCSV = /\.(csv|txt)$/i.test(file.name);
   const XLSX = window.XLSX;
   let wb;
   if (isCSV) {
-    const text = await file.text();
+    // Acepta CSV en UTF-8 y en el formato de Excel para Windows (ANSI/Windows-1252),
+    // separado por comas, punto y coma o tabuladores
+    const buf = await file.arrayBuffer();
+    let text;
+    try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
+    catch { text = new TextDecoder('windows-1252').decode(buf); }
+    text = text.replace(/^\uFEFF/, '');
     wb = XLSX.read(text, { type: 'string', raw: true });
   } else {
     wb = XLSX.read(await file.arrayBuffer(), { type: 'array', cellDates: true });
   }
   const ws = wb.Sheets[wb.SheetNames[0]];
   const aoa = XLSX.utils.sheet_to_json(ws, { header: 1, defval: '', raw: false, blankrows: false });
-  const hIdx = aoa.findIndex((r) => r.filter((c) => String(c).trim() !== '').length >= 2);
+  let hIdx = aoa.findIndex((r) => r.filter((c) => String(c).trim() !== '').length >= 2);
+  if (hIdx < 0) hIdx = aoa.findIndex((r) => r.some((c) => String(c).trim() !== '')); // archivo de una sola columna
   if (hIdx < 0) throw new Error('No se encontraron encabezados en el archivo.');
   const seen = {};
   const headers = aoa[hIdx].map((h, i) => {
@@ -133,6 +142,9 @@ function splitFullName(full) {
   return [parts.slice(0, -2).join(' '), parts.slice(-2).join(' ')];
 }
 
+// Clave para detectar duplicados: correo si existe; si no, nombre completo normalizado
+export const personKey = (p) => (p.email ? `e:${String(p.email).toLowerCase()}` : p.first_name && p.last_name ? `n:${norm(p.first_name)}|${norm(p.last_name)}` : '');
+
 // Construye un registro listo para importar y su lista de errores
 // opts: { mapping, defaults: { school_id, guest_type }, existing: Set(emails), customFields, healthAllowed }
 export function buildRow(raw, { mapping, defaults = {}, customFields = [], healthAllowed = true }) {
@@ -147,6 +159,7 @@ export function buildRow(raw, { mapping, defaults = {}, customFields = [], healt
   if (get('last_name_2')) last = `${last} ${get('last_name_2')}`.trim();
   out.first_name = first; out.last_name = last;
   out.email = String(get('email') || '').trim().toLowerCase();
+  if (!out.email) delete out.email;
 
   for (const k of ['phone', 'institutional_id', 'program', 'organization', 'position']) {
     const v = get(k); if (v) out[k] = v;
@@ -154,22 +167,28 @@ export function buildRow(raw, { mapping, defaults = {}, customFields = [], healt
 
   if (!out.first_name) errors.first_name = 'Falta el nombre';
   if (!out.last_name) errors.last_name = 'Faltan los apellidos';
-  if (!out.email) errors.email = 'Falta el correo';
-  else if (!isValidEmail(out.email)) errors.email = 'Correo inválido';
+  if (out.email && !isValidEmail(out.email)) errors.email = 'Correo inválido';
 
+  // Escuela en texto libre: si coincide con una escuela del Tec se clasifica;
+  // si no (p. ej. "Escuela de Derecho UANL"), se guarda como procedencia y se clasifica como Otra / Externo
   const schoolRaw = get('school');
-  let school = toSchool(schoolRaw);
-  if (school === undefined || school === null) school = defaults.school_id ? Number(defaults.school_id) : school;
-  if (school === undefined) errors.school = `Escuela no reconocida: "${schoolRaw}"`;
-  else if (school) out.school_id = school;
+  if (schoolRaw) {
+    out.school_id = toSchool(schoolRaw) ?? 5;
+    if (!out.organization) out.organization = /^(en|ehe|ecsg|eic)$/i.test(schoolRaw.trim()) ? TEC_SCHOOLS[out.school_id] : schoolRaw;
+  } else if (out.organization) {
+    out.school_id = schoolFromText(out.organization);
+  } else if (defaults.school_id) {
+    out.school_id = Number(defaults.school_id);
+  }
 
-  const g = toGuest(get('guest_type')); out.guest_type = g || defaults.guest_type || 'estudiante';
+  const g = toGuest(get('guest_type'));
+  out.guest_type = g || (defaults.guest_type !== 'auto' && defaults.guest_type) || (out.school_id && out.school_id !== 5 ? 'estudiante' : out.school_id === 5 ? 'externo' : 'otro');
 
   const stRaw = get('status'); const st = toStatus(stRaw);
-  if (st === undefined) errors.status = `Estatus no reconocido: "${stRaw}"`; else if (st) out.status = st;
+  if (st) out.status = st; // un estatus no reconocido se ignora y se usa el predeterminado
 
   const foodRaw = get('requires_food'); const food = toBool(foodRaw);
-  if (food === undefined) errors.requires_food = `Valor no reconocido: "${foodRaw}"`; else if (food !== null) out.requires_food = food;
+  if (food === true || food === false) out.requires_food = food;
   const diet = toDiet(get('diet_type')); if (diet) { out.diet_type = diet; if (out.requires_food === undefined) out.requires_food = true; }
 
   if (healthAllowed) {
@@ -184,7 +203,7 @@ export function buildRow(raw, { mapping, defaults = {}, customFields = [], healt
   const answers = {};
   for (const f of customFields) {
     const v = get(`custom:${f.key}`);
-    if (v === '' || v === undefined) { if (f.required) errors[`custom:${f.key}`] = `Falta "${f.label}"`; continue; }
+    if (v === '' || v === undefined) continue;
     if (f.type === 'checkbox') answers[f.key] = toBool(v) ?? false;
     else if (f.type === 'number') answers[f.key] = Number(v);
     else answers[f.key] = v;
@@ -200,10 +219,11 @@ export function validateAll(rawRows, opts, existingEmails) {
   return rawRows.map((raw) => {
     const { data, errors } = buildRow(raw, opts);
     let dup = null;
-    if (data.email && !errors.email) {
-      if (seen.has(data.email)) { dup = 'file'; errors.email = `Duplicado en el archivo (fila ${seen.get(data.email)})`; }
-      else seen.set(data.email, raw._row);
-      if (!dup && existingEmails.has(data.email)) dup = 'event';
+    const key = personKey(data);
+    if (key && !errors.email) {
+      if (seen.has(key)) { dup = 'file'; errors.first_name = `Duplicado en el archivo (fila ${seen.get(key)})`; }
+      else seen.set(key, raw._row);
+      if (!dup && existingEmails.has(key)) dup = 'event';
     }
     return { raw, data, errors, dup, valid: Object.keys(errors).length === 0 };
   });

@@ -8,7 +8,7 @@ Aplicación web para crear eventos, registrar asistentes (de forma manual o con 
 
 ## Puesta en marcha (resumen)
 
-1. Cree un proyecto en Supabase y ejecute los scripts de `sql/` en orden → [docs/02-configurar-supabase.md](docs/02-configurar-supabase.md)
+1. Cree un proyecto en Supabase y ejecute los scripts de `sql/` en orden (01 a 06) → [docs/02-configurar-supabase.md](docs/02-configurar-supabase.md)
 2. Despliegue la función `supabase/functions/admin-users`. Es la que permite invitar administradores.
 3. Escriba la URL y la clave pública del proyecto en `js/config.js`.
 4. Cree el primer superadministrador → [docs/03-primer-superadministrador.md](docs/03-primer-superadministrador.md)

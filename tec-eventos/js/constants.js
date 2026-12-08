@@ -43,21 +43,20 @@ export const MODALITIES = {
 export const ALLERGENS = ['Gluten', 'Lactosa', 'Frutos secos', 'Cacahuates', 'Mariscos', 'Huevo', 'Soya'];
 
 // Campos estándar opcionales del formulario de asistentes (configurables por evento)
+// (Nombre, apellidos, puesto y procedencia siempre se muestran en el formulario.)
 export const STANDARD_FIELDS = {
+  email: 'Correo electrónico',
   phone: 'Teléfono',
   institutional_id: 'Matrícula o identificador institucional',
   program: 'Carrera o programa académico',
-  organization: 'Empresa u organización',
-  position: 'Cargo o puesto',
 };
 
 export const DEFAULT_FORM_CONFIG = {
   standard: {
+    email: { enabled: true, required: false },
     phone: { enabled: true, required: false },
     institutional_id: { enabled: true, required: false },
     program: { enabled: true, required: false },
-    organization: { enabled: true, required: false },
-    position: { enabled: true, required: false },
   },
   custom: [],
 };

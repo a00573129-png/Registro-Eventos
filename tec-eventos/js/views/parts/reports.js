@@ -12,11 +12,11 @@ export function attendeeColumns(event, { sensitive = false, contact = true } = {
   ];
   if (contact) cols.push({ label: 'Correo electrónico', get: (r) => r.person?.email }, { label: 'Teléfono', get: (r) => r.person?.phone });
   cols.push(
+    { label: 'Puesto', get: (r) => r.person?.position },
+    { label: 'Procedencia', get: (r) => r.person?.organization },
+    { label: 'Clasificación por escuela', get: (r) => (r.person?.school_id ? schoolName(r.person.school_id) : '') },
     { label: 'Matrícula / ID', get: (r) => r.person?.institutional_id },
-    { label: 'Escuela', get: (r) => (r.person?.school_id ? schoolName(r.person.school_id) : '') },
     { label: 'Carrera o programa', get: (r) => r.person?.program },
-    { label: 'Empresa u organización', get: (r) => r.person?.organization },
-    { label: 'Cargo o puesto', get: (r) => r.person?.position },
     { label: 'Tipo de invitado', get: (r) => GUEST_TYPES[r.guest_type] },
     { label: 'Estatus', get: (r) => STATUS[r.status] },
     { label: 'Fecha de registro', get: (r) => fmtDateTime(r.created_at) },
@@ -43,7 +43,7 @@ export function exportAttendees(kind, event, rows, { sensitive = false } = {}) {
   if (kind === 'csv') exportCSV(name, cols, rows);
   if (kind === 'xlsx') exportXLSX(name, [{ name: 'Asistentes', columns: cols, rows }]);
   if (kind === 'pdf') {
-    const short = [cols[0], cols[1], cols[2], cols[5], cols[9], cols[10]];
+    const short = [cols[0], cols[1], cols[4], cols[5], cols[9], cols[10]];
     exportPDF(name, {
       title: `Lista de asistentes: ${event.name}`, subtitle: `${fmtDate(event.event_date)} · ${rows.length} personas`,
       landscape: true, confidential: true, sections: [{ columns: short, rows }],
@@ -77,7 +77,7 @@ export function exportEventReport(kind, event, rows, { sensitive = false } = {})
   const contactCols = [
     { label: 'Nombre', get: (r) => `${r.person?.first_name} ${r.person?.last_name}` },
     { label: 'Correo', get: (r) => r.person?.email }, { label: 'Teléfono', get: (r) => r.person?.phone },
-    { label: 'Organización', get: (r) => r.person?.organization }, { label: 'Estatus', get: (r) => STATUS[r.status] },
+    { label: 'Procedencia', get: (r) => r.person?.organization }, { label: 'Estatus', get: (r) => STATUS[r.status] },
   ];
   const name = `Reporte_${event.name}`;
 

@@ -131,6 +131,17 @@ export const todayISO = () => {
   const d = new Date(); const p = (n) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
 };
+// Detecta la escuela del Tec a partir de un texto libre (procedencia). null = vacío, 5 = otra / externa
+export function schoolFromText(v) {
+  const n = String(v ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  if (!n) return null;
+  if (/^en$|negocio/.test(n)) return 1;
+  if (/^ehe$|humanidad|educacion/.test(n)) return 2;
+  if (/^ecsg$|ciencias sociales|gobierno/.test(n)) return 3;
+  if (/^eic$|ingenier|ciencias/.test(n)) return 4;
+  return 5;
+}
+
 export const fullName = (p) => p ? `${p.first_name ?? ''} ${p.last_name ?? ''}`.trim() : '';
 
 export const norm = (s) => String(s ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '')

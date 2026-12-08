@@ -80,7 +80,7 @@ export function renderAttendees(box, ctx) {
       </div>
     </div>
     <div class="toolbar">
-      <div class="field grow"><label for="aq">Buscar por nombre, apellidos o correo</label><div class="search">${icon('search')}<input class="input" id="aq" type="search" value="${esc(ui.q)}" placeholder="Escribe para buscar"></div></div>
+      <div class="field grow"><label for="aq">Buscar por nombre, procedencia, puesto o correo</label><div class="search">${icon('search')}<input class="input" id="aq" type="search" value="${esc(ui.q)}" placeholder="Escribe para buscar"></div></div>
       <div class="field"><label for="af-school">Escuela</label><select class="input" id="af-school">${options(state.schools, ui.school, { placeholder: 'Todas' })}</select></div>
       <div class="field"><label for="af-type">Tipo de invitado</label><select class="input" id="af-type">${options(GUEST_TYPES, ui.type, { placeholder: 'Todos' })}</select></div>
       <div class="field"><label for="af-status">Estatus</label><select class="input" id="af-status">${options(STATUS, ui.status, { placeholder: 'Todos' })}</select></div>
@@ -94,7 +94,7 @@ export function renderAttendees(box, ctx) {
   const filtered = () => {
     const q = norm(ui.q);
     const rows = ctx.regs.filter((r) =>
-      (!q || norm(`${r.person?.first_name} ${r.person?.last_name} ${r.person?.email}`).includes(q)) &&
+      (!q || norm(`${r.person?.first_name} ${r.person?.last_name} ${r.person?.email || ''} ${r.person?.organization || ''} ${r.person?.position || ''}`).includes(q)) &&
       (!ui.school || r.person?.school_id === Number(ui.school)) &&
       (!ui.type || r.guest_type === ui.type) &&
       (!ui.status || r.status === ui.status));
@@ -155,14 +155,14 @@ export function renderAttendees(box, ctx) {
       <div class="table-wrap"><table class="table">
         <thead><tr>
           <th class="col-check"><input type="checkbox" id="sel-all" ${allOnPage ? 'checked' : ''} aria-label="Seleccionar página"></th>
-          <th>Asistente</th><th>Escuela</th><th>Tipo</th><th>Estatus</th>
+          <th>Asistente</th><th>Procedencia</th><th>Tipo</th><th>Estatus</th>
           ${event.food_enabled ? '<th>Alimentación</th>' : ''}
           <th>Registro</th><th class="actions"><span class="sr-only">Acciones</span></th></tr></thead>
         <tbody>${pageRows.map((r) => `
           <tr class="${ui.selected.has(r.id) ? 'selected' : ''}">
             <td><input type="checkbox" data-sel="${r.id}" ${ui.selected.has(r.id) ? 'checked' : ''} aria-label="Seleccionar ${esc(fullName(r.person))}"></td>
-            <td><div class="cell-main">${esc(r.person?.last_name)}, ${esc(r.person?.first_name)}</div><div class="cell-sub">${esc(r.person?.email)}</div></td>
-            <td title="${esc(schoolName(r.person?.school_id))}">${esc(r.person?.school_id ? schoolCode(r.person.school_id) : '—')}</td>
+            <td><div class="cell-main">${esc(r.person?.last_name)}, ${esc(r.person?.first_name)}</div><div class="cell-sub">${esc([r.person?.position, r.person?.email].filter(Boolean).join(' · '))}</div></td>
+            <td><div>${esc(r.person?.organization || (r.person?.school_id ? schoolName(r.person.school_id) : '—'))}</div>${r.person?.school_id ? `<div class="cell-sub">${esc(schoolCode(r.person.school_id))}</div>` : ''}</td>
             <td>${esc(GUEST_TYPES[r.guest_type])}</td>
             <td><select class="input input-sm" data-status="${r.id}" aria-label="Estatus" style="min-width:150px">${options(STATUS, r.status)}</select></td>
             ${event.food_enabled ? `<td>${r.requires_food ? esc(DIETS[r.diet_type] || 'Sí') : '<span class="muted">No requiere</span>'}
@@ -191,7 +191,7 @@ export function renderAttendees(box, ctx) {
       try { await setStatus([s.dataset.status], s.value); byId(s.dataset.status).status = s.value; toast(`Estatus: ${STATUS[s.value]}.`); ctx.onLocalChange?.(); }
       catch (e) { toast(errMsg(e), 'error'); s.value = byId(s.dataset.status).status; }
     });
-    box.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => openAttendeeForm({ event, reg: byId(b.dataset.edit), healthAllowed, onSaved: ctx.reload }));
+    box.querySelectorAll('[data-edit]').forEach((b) => b.onclick = () => openAttendeeForm({ event, reg: byId(b.dataset.edit), healthAllowed, onSaved: ctx.reload, regs: ctx.regs }));
     box.querySelectorAll('[data-hist]').forEach((b) => b.onclick = () => showHistory(byId(b.dataset.hist)));
     box.querySelectorAll('[data-qr]').forEach((b) => b.onclick = () => showQR(byId(b.dataset.qr), event));
     box.querySelectorAll('[data-del]').forEach((b) => b.onclick = async () => {
@@ -204,7 +204,7 @@ export function renderAttendees(box, ctx) {
     drawBulk();
   }
 
-  function add() { openAttendeeForm({ event, healthAllowed, onSaved: ctx.reload }); }
+  function add() { openAttendeeForm({ event, healthAllowed, onSaved: ctx.reload, regs: ctx.regs }); }
   $('#add')?.addEventListener('click', add);
   $('#aq').addEventListener('input', debounce((e) => { ui.q = e.target.value; ui.page = 0; drawTable(); }, 100));
   for (const [id, k] of [['af-school', 'school'], ['af-type', 'type'], ['af-status', 'status'], ['af-sort', 'sort']]) {

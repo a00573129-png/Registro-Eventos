@@ -6,7 +6,7 @@ En el menú **Registro de asistentes** (o en la pestaña **Asistentes** del even
 
 - **Buscar** por nombre, apellidos o correo. Los resultados aparecen mientras escribe.
 - **Filtrar** por escuela, tipo de invitado y estatus. **Ordenar** alfabéticamente o por fecha de registro.
-- **Agregar asistente**: abre el formulario con datos personales, registro, campos del evento y alimentación.
+- **Agregar asistente**: solo pide **nombre, apellidos, puesto y procedencia** (escuela, empresa u organización, escrita libremente). La alimentación y los demás datos (correo, teléfono, tipo de invitado, estatus, clasificación por escuela) están en secciones plegables opcionales. **Guardar y agregar otro** limpia el formulario y conserva la procedencia, para capturar rápido a varias personas de la misma institución.
 - **Cambiar estatus** desde el selector de cada fila.
 - Menú **···** de cada fila: **Editar**, **Historial** (quién cambió qué y cuándo), **Código QR** y **Eliminar**.
 - **Selección múltiple**: marque varias filas para cambiar su estatus, exportarlas o eliminarlas juntas.

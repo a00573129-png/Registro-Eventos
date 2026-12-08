@@ -53,7 +53,16 @@
 
 *, *::before, *::after { box-sizing: border-box; }
 
-html { -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; font-family: var(--font-sans); }
+
+/* Toda la interfaz usa solo dos familias: Source Serif 4 (serif) y Source Sans 3 (sans serif).
+   Los controles de formulario, código y tablas heredan la fuente en lugar de usar la del sistema. */
+button, input, select, textarea, option, optgroup, table, label, legend,
+code, pre, kbd, samp, small, .fc, .fc *, .toast, .dropdown-menu * {
+  font-family: inherit;
+}
+code, pre, kbd, samp { font-family: var(--font-sans); font-size: inherit; }
+input::placeholder, textarea::placeholder { font-family: var(--font-sans); }
 
 body {
   margin: 0;

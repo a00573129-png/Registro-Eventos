@@ -1,6 +1,6 @@
 // Formulario para crear y editar eventos
-import { state, isSuper, me, canManage } from '../state.js';
-import { getEvent, saveEvent, uploadEventImage, imageUrl, setEventAdmins } from '../data.js';
+import { state, isSuper, me, canManage, loadCatalogs } from '../state.js';
+import { getEvent, saveEvent, uploadEventImage, imageUrl, setEventAdmins, saveCategory } from '../data.js';
 import { esc, icon, refreshIcons, options, toast, errMsg, setBusy, readForm, validateRequired, emptyHTML } from '../ui.js';
 import { MODALITIES, STANDARD_FIELDS, DEFAULT_FORM_CONFIG, CUSTOM_FIELD_TYPES, ROLES } from '../constants.js';
 import { navigate } from '../router.js';
@@ -34,6 +34,7 @@ export async function render(el, params) {
   let imageFile = null; let removeImage = false;
 
   el.innerHTML = `
+    ${!state.schools.length ? `<div class="notice danger">${icon('alert-octagon')}<div><p><strong>Faltan los catálogos de escuelas.</strong> Ejecuta en Supabase el script <code>sql/06_ajustes_registro_simple.sql</code> y recarga la página.</p></div></div>` : ''}
     <header class="page-header">
       <div><p class="eyebrow">${editing ? 'Editar evento' : 'Nuevo evento'}</p><h1>${editing ? esc(ev.name) : 'Crear evento'}</h1>
         <p class="lead">Completa la información por secciones. Los campos marcados con <span style="color:var(--danger)">*</span> son obligatorios.</p></div>
@@ -48,8 +49,10 @@ export async function render(el, params) {
             <input class="input" id="name" name="name" required maxlength="200" value="${esc(ev.name)}"><span class="error-text">Escribe el nombre del evento.</span></div>
           <div class="field full"><label for="description">Descripción</label>
             <textarea class="input" id="description" name="description" rows="4">${esc(ev.description)}</textarea></div>
-          <div class="field"><label for="category_id">Categoría o tipo de evento</label>
-            <select class="input" id="category_id" name="category_id">${options(state.categories.filter((c) => c.active || c.id === ev.category_id), ev.category_id, { placeholder: 'Selecciona una categoría' })}</select></div>
+          <div class="field"><label for="category_name">Categoría o tipo de evento</label>
+            <input class="input" id="category_name" name="category_name" list="cat-list" autocomplete="off" placeholder="Elige o escribe una nueva" value="${esc(state.categories.find((c) => c.id === ev.category_id)?.name || '')}">
+            <datalist id="cat-list">${state.categories.filter((c) => c.active).map((c) => `<option value="${esc(c.name)}">`).join('')}</datalist>
+            <span class="hint">Si escribes una categoría nueva, se crea al guardar.</span></div>
           <div class="field"><label for="school_id">Escuela o departamento organizador<span class="req">*</span></label>
             <select class="input" id="school_id" name="school_id" required>${options(state.schools, ev.school_id, { placeholder: 'Selecciona' })}</select><span class="error-text">Selecciona la escuela organizadora.</span></div>
           <div class="field full"><label for="organizer_name">Organizador responsable</label>
@@ -110,7 +113,7 @@ export async function render(el, params) {
       </section>
 
       <section class="form-section">
-        <div class="form-section-intro"><h3>Campos del formulario de asistentes</h3><p>Nombre, apellidos, correo, escuela, tipo de invitado y estatus siempre se solicitan. Activa los campos opcionales y agrega campos propios del evento.</p></div>
+        <div class="form-section-intro"><h3>Campos del formulario de asistentes</h3><p>Nombre, apellidos, puesto y procedencia siempre aparecen. Activa los campos adicionales que quieras pedir y agrega campos propios del evento. Los marcados como obligatorios se muestran arriba en el formulario; el resto queda en “Más datos”.</p></div>
         <div>
           <div class="table-wrap"><table class="table"><thead><tr><th>Campo</th><th>Mostrar</th><th>Obligatorio</th></tr></thead><tbody>
             ${Object.entries(STANDARD_FIELDS).map(([k, label]) => `<tr><td>${esc(label)}</td>
@@ -223,7 +226,7 @@ export async function render(el, params) {
     for (const k in standard) if (standard[k].required) standard[k].enabled = true;
 
     const payload = {
-      name: v.name, description: v.description, category_id: v.category_id ? Number(v.category_id) : null,
+      name: v.name, description: v.description, category_id: null,
       organizer_name: v.organizer_name, school_id: Number(v.school_id),
       event_date: v.event_date, start_time: v.start_time, end_time: v.end_time, venue: v.venue, address: v.address,
       modality: v.modality, virtual_url: v.modality === 'presencial' ? null : v.virtual_url,
@@ -237,6 +240,12 @@ export async function render(el, params) {
 
     const btn = form.querySelector('[type=submit]'); setBusy(btn, true);
     try {
+      // Categoría: se usa la existente o se crea una nueva con el texto escrito
+      if (v.category_name) {
+        const found = state.categories.find((c) => c.name.trim().toLowerCase() === v.category_name.trim().toLowerCase());
+        payload.category_id = found ? found.id : (await saveCategory({ name: v.category_name.trim(), color: '#0039A6' })).id;
+        if (!found) await loadCatalogs();
+      }
       if (imageFile) payload.image_path = await uploadEventImage(imageFile);
       else if (removeImage) payload.image_path = null;
       const saved = await saveEvent(payload, editing ? ev.id : null);

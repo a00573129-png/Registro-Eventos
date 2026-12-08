@@ -8,7 +8,7 @@
 // NUNCA coloque aquí la clave "service_role".
 // =====================================================================
 export const CONFIG = {
-SUPABASE_URL: 'https://lyisiuqjxftnspxwqjoi.supabase.co',
+  SUPABASE_URL: 'https://lyisiuqjxftnspxwqjoi.supabase.co',
   SUPABASE_ANON_KEY: 'sb_publishable_9j9h267OoxtkcOHFJpMIZQ_UKgq1b5g',
 
   // Nombre que aparece en la interfaz

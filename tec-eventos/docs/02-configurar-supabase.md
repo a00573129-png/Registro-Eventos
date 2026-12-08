@@ -19,6 +19,7 @@ Tiempo estimado: 30 minutos. No requiere programar. Solo hay que copiar, pegar y
    - `sql/03_seguridad_rls.sql`
    - `sql/04_storage_realtime.sql`
    - `sql/05_datos_iniciales.sql`
+   - `sql/06_ajustes_registro_simple.sql` (registro simplificado: correo opcional, procedencia libre, categorías nuevas)
 4. Cada script debe terminar con el mensaje *Success*. Si alguno marca error, no continúe: revise que ejecutó los anteriores en orden.
 
 ## Paso 3. Configurar la autenticación
@@ -85,7 +86,7 @@ Abra <http://localhost:8000> y continúe con [03 · Primer superadministrador](0
 
 | Revisión | Dónde |
 |---|---|
-| 9 tablas creadas | Table Editor |
+| 9 tablas creadas y escuelas/categorías con datos | Table Editor |
 | Candado "RLS enabled" en todas las tablas | Table Editor |
 | Bucket `event-images` | Storage |
 | Función `admin-users` desplegada | Edge Functions |

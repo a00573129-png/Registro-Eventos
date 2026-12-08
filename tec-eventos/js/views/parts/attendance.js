@@ -26,7 +26,7 @@ export function renderAttendance(box, ctx) {
     <section class="section"><div class="kpis" id="k"></div></section>
     <div class="grid-2" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:end;margin-bottom:24px">
       <div class="field"><label for="qq">Búsqueda rápida</label>
-        <div class="search search-xl">${icon('search')}<input class="input" id="qq" type="search" autocomplete="off" placeholder="Nombre, apellidos, correo o matrícula" value="${esc(ui.q)}"></div></div>
+        <div class="search search-xl">${icon('search')}<input class="input" id="qq" type="search" autocomplete="off" placeholder="Nombre, apellidos, procedencia o correo" value="${esc(ui.q)}"></div></div>
       <form class="field" id="tokform"><label for="tok">Código QR / código de acceso</label>
         <div style="display:flex;gap:8px"><input class="input" id="tok" autocomplete="off" placeholder="Escanea o escribe el código"><button class="btn btn-dark" type="submit">${icon('scan-line')}</button></div></form>
     </div>
@@ -47,7 +47,7 @@ export function renderAttendance(box, ctx) {
     const q = norm(ui.q);
     let rows = ctx.regs.filter((r) => r.status !== 'cancelo' &&
       (ui.show === 'all' || (ui.show === 'done' ? r.status === 'asistio' : r.status !== 'asistio')) &&
-      (!q || norm(`${r.person?.first_name} ${r.person?.last_name} ${r.person?.email} ${r.person?.institutional_id || ''}`).includes(q)));
+      (!q || norm(`${r.person?.first_name} ${r.person?.last_name} ${r.person?.email || ''} ${r.person?.institutional_id || ''} ${r.person?.organization || ''}`).includes(q)));
     rows.sort((a, b) => `${a.person?.last_name} ${a.person?.first_name}`.localeCompare(`${b.person?.last_name} ${b.person?.first_name}`, 'es'));
     const total = rows.length; rows = rows.slice(0, LIMIT);
     if (!total) {
@@ -57,7 +57,7 @@ export function renderAttendance(box, ctx) {
     $('#list').innerHTML = `<div class="checkin-list">${rows.map((r) => `
       <div class="checkin-row ${r.status === 'asistio' ? 'done' : ''}">
         <div><div class="name">${esc(r.person?.last_name)}, ${esc(r.person?.first_name)}</div>
-          <div class="meta"><span>${esc(r.person?.email)}</span><span>${esc(GUEST_TYPES[r.guest_type])}</span><span>${esc(schoolCode(r.person?.school_id))}</span>
+          <div class="meta">${r.person?.position ? `<span>${esc(r.person.position)}</span>` : ''}${r.person?.organization ? `<span>${esc(r.person.organization)}</span>` : ''}<span>${esc(GUEST_TYPES[r.guest_type])}</span>
           ${r.checked_in_at ? `<span>${icon('clock', 'icon-sm')} Llegó: ${fmtDateTime(r.checked_in_at)}</span>` : ''}</div></div>
         <div>${statusBadge(r.status)}</div>
         <div class="btns">
