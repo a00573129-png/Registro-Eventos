@@ -1,0 +1,4 @@
+Nombre,Apellidos,Correo electrónico,Teléfono,Matrícula,Escuela,Carrera o programa,Empresa u organización,Cargo o puesto,Tipo de invitado,Estatus de registro,Requiere alimentos,Tipo de alimentación,Alergias,Restricciones alimentarias
+Ana,García López,ana.garcia@tec.mx,8112345678,A01234567,Escuela de Negocios,Licenciatura en Negocios Internacionales,,,Estudiante,Registrado,Sí,Vegetariana,"Cacahuates, Soya",
+Roberto,Treviño Garza,roberto.trevino@tec.mx,,L00123456,EIC,,,Profesor investigador,Profesor,Confirmado,Sí,Omnívora,,No consume cerdo
+Laura,Méndez Ortiz,laura.mendez@empresa.com,,,Otra / Externo,,Grupo Industrial del Norte,Directora de Recursos Humanos,Invitado externo,Pendiente,No,,,
