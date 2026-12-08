@@ -65,7 +65,7 @@ export async function render(el, params) {
   el.querySelectorAll('[data-tab]').forEach((a) => a.addEventListener('click', (e) => {
     e.preventDefault();
     tab = a.dataset.tab;
-    history.replaceState(null, '', `#/eventos/${event.id}/${tab}`);
+    window.history.replaceState((null, '', `#/eventos/${event.id}/${tab}`);
     show();
   }));
 
@@ -78,7 +78,7 @@ export async function render(el, params) {
     if (tab === 'asistencia') part = renderAttendance(body, ctx);
     if (tab === 'importar') renderImport(body, ctx);
     if (tab === 'formulario') renderPublicForm(body, ctx);
-    if (tab === 'historial') history(body);
+    if (tab === 'historial') renderHistory(body);
     refreshIcons();
   }
 
@@ -141,7 +141,7 @@ export async function render(el, params) {
       </div>`;
   }
 
-  async function history(box, page = 0) {
+  async function renderHistory(box, page = 0) {
     box.innerHTML = loadingHTML();
     try {
       const { rows, count } = await activityLog({ eventId: event.id, page, size: 50 });
@@ -154,7 +154,7 @@ export async function render(el, params) {
       <div class="table-footer"><span>${fmtNum(count)} movimientos</span>${pages > 1 ? `<span style="display:flex;gap:8px;align-items:center">
         <button class="btn btn-sm" data-p="${page - 1}" ${page === 0 ? 'disabled' : ''}>Anterior</button> Página ${page + 1} de ${pages}
         <button class="btn btn-sm" data-p="${page + 1}" ${page >= pages - 1 ? 'disabled' : ''}>Siguiente</button></span>` : ''}</div>`;
-      box.querySelectorAll('[data-p]').forEach((b) => b.onclick = () => history(box, Number(b.dataset.p)));
+      box.querySelectorAll('[data-p]').forEach((b) => b.onclick = () => renderHistory(box, Number(b.dataset.p)));
     } catch (e) { box.innerHTML = `<div class="notice danger">${esc(errMsg(e))}</div>`; }
   }
 
