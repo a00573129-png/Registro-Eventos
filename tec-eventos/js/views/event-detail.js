@@ -65,7 +65,7 @@ export async function render(el, params) {
   el.querySelectorAll('[data-tab]').forEach((a) => a.addEventListener('click', (e) => {
     e.preventDefault();
     tab = a.dataset.tab;
-    window.history.replaceState((null, '', `#/eventos/${event.id}/${tab}`);
+    window.history.replaceState(null, '', `#/eventos/${event.id}/${tab}`);
     show();
   }));
 
