@@ -8,8 +8,8 @@
 // NUNCA coloque aquí la clave "service_role".
 // =====================================================================
 export const CONFIG = {
-  SUPABASE_URL: 'https://TU-PROYECTO.supabase.co',
-  SUPABASE_ANON_KEY: 'TU-CLAVE-PUBLICA-ANON',
+  SUPABASE_URL: 'https://lyisiuqjxftnspxwqjoi.supabase.co/rest/v1/',
+SUPABASE_ANON_KEY: 'sb_publishable_9j9h267OoxtkcOHFJpMIZQ_UKgq1b5g',
 
   // Nombre que aparece en la interfaz
   APP_NAME: 'Gestión de Eventos',
