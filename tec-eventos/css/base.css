@@ -1,0 +1,118 @@
+/* =====================================================================
+   BASE · Tokens de diseño, tipografía y elementos globales
+   ===================================================================== */
+:root {
+  /* Colores institucionales */
+  --tec-blue: #0834A4;
+  --tec-blue-2: #0039A6;
+  --tec-blue-ink: #062a85;      /* hover / pressed */
+  --tec-blue-wash: #EEF2FB;     /* fondos seleccionados */
+  --tec-blue-line: #C8D3EF;
+  --black: #000000;
+  --white: #FFFFFF;
+
+  /* Neutros */
+  --ink: #111418;
+  --ink-2: #3D434D;
+  --ink-3: #6B7280;
+  --line: #E3E6EB;
+  --line-strong: #C9CED6;
+  --bg: #FFFFFF;
+  --bg-soft: #F5F6F8;
+  --bg-sunken: #EEF0F3;
+
+  /* Estados (siempre acompañados de texto) */
+  --ok: #1E6E47;      --ok-wash: #E7F3EC;
+  --warn: #8A5300;    --warn-wash: #FBF1E1;
+  --danger: #B42318;  --danger-wash: #FBEAE8;
+  --info: var(--tec-blue); --info-wash: var(--tec-blue-wash);
+
+  /* Paleta categórica de gráficas (validada para daltonismo) */
+  --chart-1: #2350C8; --chart-2: #D98E04; --chart-3: #2AA198; --chart-4: #9B59B6; --chart-5: #D1495B;
+
+  /* Tipografía */
+  --font-serif: "Source Serif 4", "Libre Baskerville", Georgia, "Times New Roman", serif;
+  --font-sans: "Source Sans 3", "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --fs-xs: .8125rem;  /* 13 */
+  --fs-sm: .9375rem;  /* 15 */
+  --fs-md: 1rem;      /* 16 */
+  --fs-lg: 1.125rem;  /* 18 */
+  --fs-xl: 1.5rem;    /* 24 */
+  --fs-2xl: 2rem;     /* 32 */
+  --fs-3xl: 2.625rem; /* 42 */
+
+  /* Espaciado */
+  --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+
+  --radius: 3px;
+  --shadow-pop: 0 12px 32px rgba(17, 20, 24, .14), 0 2px 6px rgba(17, 20, 24, .08);
+  --focus-ring: 0 0 0 3px rgba(8, 52, 164, .28);
+  --sidebar-w: 264px;
+  --transition: 140ms ease;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: var(--fs-md);
+  line-height: 1.55;
+  color: var(--ink);
+  background: var(--bg);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4 {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  color: var(--ink);
+  margin: 0;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+}
+h1 { font-size: var(--fs-3xl); font-weight: 600; }
+h2 { font-size: var(--fs-2xl); }
+h3 { font-size: var(--fs-xl); }
+h4 { font-size: var(--fs-lg); }
+
+p { margin: 0 0 var(--s-3); }
+a { color: var(--tec-blue); text-underline-offset: 3px; }
+a:hover { color: var(--tec-blue-ink); }
+small { font-size: var(--fs-xs); }
+strong { font-weight: 600; }
+img { max-width: 100%; display: block; }
+hr { border: 0; border-top: 1px solid var(--line); margin: var(--s-5) 0; }
+
+:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: var(--fs-xs);
+  font-weight: 600;
+  letter-spacing: .12em;
+  text-transform: uppercase;
+  color: var(--tec-blue);
+  margin: 0 0 var(--s-2);
+}
+
+.muted { color: var(--ink-3); }
+.serif { font-family: var(--font-serif); }
+.nowrap { white-space: nowrap; }
+.sr-only {
+  position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+  overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+}
+.hidden { display: none !important; }
+
+/* Íconos Lucide */
+.icon { width: 18px; height: 18px; stroke-width: 1.75; flex: none; vertical-align: middle; }
+.icon-sm { width: 16px; height: 16px; }
+.icon-lg { width: 22px; height: 22px; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { transition: none !important; animation: none !important; }
+}
