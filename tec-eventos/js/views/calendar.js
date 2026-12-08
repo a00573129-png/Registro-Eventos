@@ -15,7 +15,7 @@ export async function render(el) {
       <div class="page-actions"><a class="btn btn-primary" href="#/eventos/nuevo">${icon('plus')} Nuevo evento</a></div>
     </header>
     <div class="toolbar">
-      <div class="field"><label for="c-school">Escuela organizadora</label><select class="input" id="c-school">${options(state.schools, '', { placeholder: 'Todas' })}</select></div>
+      <div class="field"><label for="c-school">Escuela o área organizadora</label><select class="input" id="c-school">${options(state.schools, '', { placeholder: 'Todas' })}</select></div>
       <div class="field"><label for="c-cat">Categoría</label><select class="input" id="c-cat">${options(state.categories, '', { placeholder: 'Todas' })}</select></div>
       <div class="field"><label for="c-admin">Administrador responsable</label><select class="input" id="c-admin">${options(state.staff.filter((s) => s.active).map((s) => ({ id: s.id, name: s.full_name || s.email })), '', { placeholder: 'Todos' })}</select></div>
     </div>

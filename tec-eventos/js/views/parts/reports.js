@@ -1,5 +1,5 @@
 // Reportes por evento: columnas de exportación y reportes compuestos
-import { schoolName, staffName, state } from '../../state.js';
+import { schoolName, staffName, state, attendeeSchools } from '../../state.js';
 import { GUEST_TYPES, STATUS, DIETS, MODALITIES } from '../../constants.js';
 import { fmtDate, fmtTime, fmtDateTime, pct } from '../../ui.js';
 import { exportCSV, exportXLSX, exportPDF } from '../../lib/exporter.js';
@@ -56,7 +56,7 @@ const count = (rows, fn) => rows.reduce((a, r) => a + (fn(r) ? 1 : 0), 0);
 // Reporte integral del evento (distribuciones, asistencia, alimentos, contacto)
 export function exportEventReport(kind, event, rows, { sensitive = false } = {}) {
   const active = rows.filter((r) => r.status !== 'cancelo');
-  const bySchool = [...state.schools.map((s) => [s.name, count(active, (r) => r.person?.school_id === s.id)]),
+  const bySchool = [...attendeeSchools().map((s) => [s.name, count(active, (r) => r.person?.school_id === s.id)]),
     ['Sin escuela asignada', count(active, (r) => !r.person?.school_id)]].filter((x) => x[1] > 0);
   const byType = Object.entries(GUEST_TYPES).map(([k, l]) => [l, count(active, (r) => r.guest_type === k)]).filter((x) => x[1] > 0);
   const byStatus = Object.entries(STATUS).map(([k, l]) => [l, count(rows, (r) => r.status === k)]);

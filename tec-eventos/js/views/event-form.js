@@ -2,7 +2,7 @@
 import { state, isSuper, me, canManage, loadCatalogs } from '../state.js';
 import { getEvent, saveEvent, uploadEventImage, imageUrl, setEventAdmins, saveCategory } from '../data.js';
 import { esc, icon, refreshIcons, options, toast, errMsg, setBusy, readForm, validateRequired, emptyHTML } from '../ui.js';
-import { MODALITIES, STANDARD_FIELDS, DEFAULT_FORM_CONFIG, CUSTOM_FIELD_TYPES, ROLES } from '../constants.js';
+import { MODALITIES, STANDARD_FIELDS, DEFAULT_FORM_CONFIG, CUSTOM_FIELD_TYPES, ROLES, TEMPLATES } from '../constants.js';
 import { navigate } from '../router.js';
 
 const slug = (s) => String(s).normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase()
@@ -102,6 +102,24 @@ export async function render(el, params) {
       </section>
 
       <section class="form-section">
+        <div class="form-section-intro"><h3>Tipo de registro</h3><p>Elige qué datos se pedirán a cada asistente. Define el formulario de captura y el formulario público de inscripción.</p></div>
+        <div>
+          <div class="tpl-grid" role="radiogroup" aria-label="Tipo de registro">
+            ${Object.entries(TEMPLATES).map(([k, t]) => `
+              <label class="tpl-card">
+                <input type="radio" name="registration_template" value="${k}" ${(ev.registration_template || 'personalizado') === k ? 'checked' : ''}>
+                <span class="tpl-body">
+                  <strong>${esc(t.label)}</strong>
+                  <span class="tpl-desc">${esc(t.desc)}</span>
+                  ${t.fields ? `<span class="tpl-fields">${t.fields.map(([, l]) => esc(l)).join(' · ')}${t.food ? ' · <b>Alimentos</b>' : ''}</span>` : ''}
+                </span>
+              </label>`).join('')}
+          </div>
+          <div style="margin-top:16px">${sw('public_form_enabled', 'Formulario público de inscripción', 'Genera un enlace para que las personas se registren solas. Quedan agregadas automáticamente a este evento.', ev.public_form_enabled)}</div>
+        </div>
+      </section>
+
+      <section class="form-section">
         <div class="form-section-intro"><h3>Configuración de registro</h3><p>Define cómo se registran las personas en este evento.</p></div>
         <div>
           ${sw('registration_open', 'Registros habilitados', 'Permite agregar nuevos asistentes.', ev.registration_open)}
@@ -197,6 +215,20 @@ export async function render(el, params) {
     });
     box.querySelectorAll('[data-rm]').forEach((b) => b.addEventListener('click', () => { custom.splice(Number(b.dataset.rm), 1); drawCustom(); }));
   }
+  // Tipo de registro: ajusta alimentos y oculta la tabla de campos cuando el tipo ya los define
+  const fieldsTable = el.querySelector('[data-std]')?.closest('.table-wrap');
+  const syncTemplate = (fromUser) => {
+    const key = form.querySelector('[name=registration_template]:checked')?.value || 'personalizado';
+    const t = TEMPLATES[key];
+    if (fieldsTable) fieldsTable.style.display = t.fields ? 'none' : '';
+    let note = el.querySelector('#tpl-note');
+    if (!note && fieldsTable) { note = document.createElement('p'); note.id = 'tpl-note'; note.className = 'notice'; fieldsTable.before(note); }
+    if (note) { note.style.display = t.fields ? '' : 'none'; note.textContent = t.fields ? `Campos definidos por “${t.label}”: ${t.fields.map(([, l]) => l).join(', ')}. Puedes agregar campos propios abajo.` : ''; }
+    if (fromUser && t.food !== null) form.food_enabled.checked = t.food;
+  };
+  form.querySelectorAll('[name=registration_template]').forEach((r) => r.addEventListener('change', () => syncTemplate(true)));
+  syncTemplate(false);
+
   $('#add-custom').addEventListener('click', () => { custom.push({ key: '', label: '', type: 'text', required: false, options: [] }); drawCustom(); });
   drawCustom();
 
@@ -225,6 +257,19 @@ export async function render(el, params) {
     });
     for (const k in standard) if (standard[k].required) standard[k].enabled = true;
 
+    const template = v.registration_template || 'personalizado';
+    const tdef = TEMPLATES[template];
+    let labels = {}; let publicRequired;
+    if (tdef.fields) {
+      // El tipo de registro define qué campos estándar se piden y cuáles son obligatorios
+      const keys = tdef.fields.map(([k]) => k);
+      for (const k of Object.keys(STANDARD_FIELDS)) standard[k] = { enabled: keys.includes(k), required: keys.includes(k) };
+      labels = Object.fromEntries(tdef.fields);
+      publicRequired = keys;
+    } else {
+      publicRequired = ['first_name', 'last_name', ...Object.keys(standard).filter((k) => standard[k].required)];
+    }
+
     const payload = {
       name: v.name, description: v.description, category_id: null,
       organizer_name: v.organizer_name, school_id: Number(v.school_id),
@@ -235,7 +280,8 @@ export async function render(el, params) {
       registration_deadline: v.registration_deadline, contact_info: v.contact_info, internal_notes: v.internal_notes,
       registration_open: v.registration_open, allow_manual: v.allow_manual, allow_import: v.allow_import,
       requires_confirmation: v.requires_confirmation, food_enabled: v.food_enabled,
-      form_config: { standard, custom: cleaned },
+      form_config: { standard, custom: cleaned, labels, public_required: publicRequired, template },
+      registration_template: template, public_form_enabled: v.public_form_enabled,
     };
 
     const btn = form.querySelector('[type=submit]'); setBusy(btn, true);

@@ -9,6 +9,9 @@ export const state = {
   staff: [],          // directorio de administradores [{id, full_name, email, role, school_id, active}]
 };
 
+// Escuelas para clasificar asistentes (excluye áreas organizadoras como Admisiones)
+export const attendeeSchools = () => state.schools.filter((s) => s.for_attendees !== false);
+
 export const isSuper = () => state.profile?.role === 'superadmin';
 export const me = () => state.profile?.id;
 

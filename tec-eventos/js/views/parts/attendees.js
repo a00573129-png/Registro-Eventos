@@ -1,9 +1,9 @@
 // Tabla de administración de asistentes de un evento
-import { state, schoolName, schoolCode } from '../../state.js';
+import { state, schoolName, schoolCode, attendeeSchools } from '../../state.js';
 import { setStatus, deleteRegistrations, registrationHistory } from '../../data.js';
 import { esc, icon, refreshIcons, options, debounce, toast, errMsg, statusBadge, fmtDateTime, fullName,
   confirmDialog, emptyHTML, modal, loadingHTML, norm, fmtNum } from '../../ui.js';
-import { GUEST_TYPES, STATUS, DIETS, ACTIONS, ENTITIES } from '../../constants.js';
+import { GUEST_TYPES, STATUS, DIETS, ACTIONS, ENTITIES, SOURCES } from '../../constants.js';
 import { openAttendeeForm } from './attendee-form.js';
 import { exportAttendees } from './reports.js';
 
@@ -81,7 +81,7 @@ export function renderAttendees(box, ctx) {
     </div>
     <div class="toolbar">
       <div class="field grow"><label for="aq">Buscar por nombre, procedencia, puesto o correo</label><div class="search">${icon('search')}<input class="input" id="aq" type="search" value="${esc(ui.q)}" placeholder="Escribe para buscar"></div></div>
-      <div class="field"><label for="af-school">Escuela</label><select class="input" id="af-school">${options(state.schools, ui.school, { placeholder: 'Todas' })}</select></div>
+      <div class="field"><label for="af-school">Escuela</label><select class="input" id="af-school">${options(attendeeSchools(), ui.school, { placeholder: 'Todas' })}</select></div>
       <div class="field"><label for="af-type">Tipo de invitado</label><select class="input" id="af-type">${options(GUEST_TYPES, ui.type, { placeholder: 'Todos' })}</select></div>
       <div class="field"><label for="af-status">Estatus</label><select class="input" id="af-status">${options(STATUS, ui.status, { placeholder: 'Todos' })}</select></div>
       <div class="field"><label for="af-sort">Ordenar</label><select class="input" id="af-sort">${options({ last: 'Apellidos (A–Z)', last_desc: 'Apellidos (Z–A)', first: 'Nombre (A–Z)', recent: 'Registro más reciente', oldest: 'Registro más antiguo' }, ui.sort)}</select></div>
@@ -167,7 +167,7 @@ export function renderAttendees(box, ctx) {
             <td><select class="input input-sm" data-status="${r.id}" aria-label="Estatus" style="min-width:150px">${options(STATUS, r.status)}</select></td>
             ${event.food_enabled ? `<td>${r.requires_food ? esc(DIETS[r.diet_type] || 'Sí') : '<span class="muted">No requiere</span>'}
               ${healthAllowed && (r.health?.has_allergies || r.health?.has_restrictions) ? `<div class="cell-sub" style="color:var(--danger)">${icon('alert-triangle', 'icon-sm')} ${r.health.has_allergies ? 'Alergias' : ''}${r.health.has_allergies && r.health.has_restrictions ? ' y ' : ''}${r.health.has_restrictions ? 'restricciones' : ''}</div>` : ''}</td>` : ''}
-            <td class="nowrap"><div>${fmtDateTime(r.created_at)}</div><div class="cell-sub">${r.source === 'importacion' ? 'Importado' : 'Manual'}</div></td>
+            <td class="nowrap"><div>${fmtDateTime(r.created_at)}</div><div class="cell-sub">${esc(SOURCES[r.source] || r.source)}</div></td>
             <td class="actions"><div class="dropdown"><button class="btn btn-sm btn-ghost" data-dropdown aria-label="Acciones">${icon('more-horizontal')}</button>
               <div class="dropdown-menu">
                 <button data-edit="${r.id}">${icon('pencil')} Editar</button>

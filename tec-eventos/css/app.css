@@ -194,6 +194,21 @@ details.more > summary::after { content: '+'; margin-left: auto; font-family: va
 details.more[open] > summary::after { content: '–'; }
 details.more > .fields { padding: var(--s-3) 0 var(--s-2); }
 
+/* Tipos de registro */
+.tpl-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: var(--s-3); }
+.tpl-card { position: relative; display: block; cursor: pointer; }
+.tpl-card input { position: absolute; opacity: 0; }
+.tpl-body { display: flex; flex-direction: column; gap: 6px; height: 100%; padding: var(--s-4); border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--bg); transition: border-color var(--transition), background var(--transition); }
+.tpl-card:hover .tpl-body { border-color: var(--ink-3); }
+.tpl-card input:checked + .tpl-body { border-color: var(--tec-blue); background: var(--tec-blue-wash); box-shadow: inset 0 0 0 1px var(--tec-blue); }
+.tpl-card input:focus-visible + .tpl-body { box-shadow: var(--focus-ring); }
+.tpl-body strong { font-family: var(--font-serif); font-size: var(--fs-lg); }
+.tpl-desc { color: var(--ink-2); font-size: var(--fs-sm); }
+.tpl-fields { color: var(--ink-3); font-size: var(--fs-xs); margin-top: auto; padding-top: 6px; border-top: 1px solid var(--line); }
+.tpl-fields b { color: var(--tec-blue); font-weight: 600; }
+.copy-row { display: flex; gap: var(--s-2); }
+.copy-row .input { flex: 1; }
+
 /* Barra de filtros */
 .toolbar { display: flex; flex-wrap: wrap; gap: var(--s-3); align-items: flex-end; margin-bottom: var(--s-4); }
 .toolbar .field { min-width: 170px; }

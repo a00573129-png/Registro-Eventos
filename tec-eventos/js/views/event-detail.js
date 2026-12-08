@@ -9,6 +9,7 @@ import { renderImport } from './parts/import.js';
 import { renderFood } from './parts/food.js';
 import { renderAttendance, attendanceKpis } from './parts/attendance.js';
 import { exportEventReport } from './parts/reports.js';
+import { renderPublicForm } from './parts/public-form.js';
 
 const TABS = [
   { k: 'resumen', label: 'Resumen', ic: 'file-text' },
@@ -16,6 +17,7 @@ const TABS = [
   { k: 'alimentacion', label: 'Alimentación', ic: 'utensils', manage: true, food: true },
   { k: 'asistencia', label: 'Asistencia', ic: 'clipboard-check', manage: true },
   { k: 'importar', label: 'Importar', ic: 'upload', manage: true, static: true },
+  { k: 'formulario', label: 'Formulario público', ic: 'link', manage: true, static: true },
   { k: 'historial', label: 'Historial', ic: 'history', manage: true, static: true },
 ];
 
@@ -75,6 +77,7 @@ export async function render(el, params) {
     if (tab === 'alimentacion') renderFood(body, ctx);
     if (tab === 'asistencia') part = renderAttendance(body, ctx);
     if (tab === 'importar') renderImport(body, ctx);
+    if (tab === 'formulario') renderPublicForm(body, ctx);
     if (tab === 'historial') history(body);
     refreshIcons();
   }

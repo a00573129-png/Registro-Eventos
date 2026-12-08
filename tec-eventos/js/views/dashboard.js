@@ -1,5 +1,5 @@
 // Dashboard principal con indicadores, próximos eventos, gráficas y reporte general
-import { state, schoolName, canManage, isSuper, category } from '../state.js';
+import { state, schoolName, canManage, isSuper, category, attendeeSchools } from '../state.js';
 import { listEvents, dashboardStats, subscribe } from '../data.js';
 import { esc, icon, refreshIcons, fmtNum, pct, fmtDate, fmtTime, todayISO, options, debounce, toast, errMsg, emptyHTML, parseDate } from '../ui.js';
 import { MODALITIES } from '../constants.js';
@@ -53,7 +53,7 @@ export async function render(el) {
       <div class="field hidden" id="f-range-from"><label for="f-from">Desde</label><input class="input" type="date" id="f-from"></div>
       <div class="field hidden" id="f-range-to"><label for="f-to">Hasta</label><input class="input" type="date" id="f-to"></div>
       <div class="field grow"><label for="f-event">Evento</label><select class="input" id="f-event"></select></div>
-      <div class="field"><label for="f-school">Escuela de los asistentes</label><select class="input" id="f-school">${options(state.schools, '', { placeholder: 'Todas las escuelas' })}</select></div>
+      <div class="field"><label for="f-school">Escuela de los asistentes</label><select class="input" id="f-school">${options(attendeeSchools(), '', { placeholder: 'Todas las escuelas' })}</select></div>
     </div>
 
     <section class="section"><div class="kpis kpis-4" id="kpis"></div></section>
@@ -140,7 +140,7 @@ export async function render(el) {
       { label: 'Asistieron', data: past.map((e) => e.attended) },
     ]));
 
-    const bySchool = state.schools.map((s) => ({ name: s.name, total: stats.by_school.find((x) => x.school_id === s.id)?.total || 0 }));
+    const bySchool = attendeeSchools().map((s) => ({ name: s.name, total: stats.by_school.find((x) => x.school_id === s.id)?.total || 0 }));
     const noSchool = stats.by_school.find((x) => x.school_id === null)?.total || 0;
     if (noSchool) bySchool.push({ name: 'Sin escuela asignada', total: noSchool });
     charts.push(barChart($('#c-school'), bySchool.map((s) => s.name), [{ label: 'Asistentes', data: bySchool.map((s) => s.total) }]));
@@ -173,7 +173,7 @@ export async function render(el) {
       { label: '% asistencia', get: (x) => (x.date < todayISO() ? `${pct(x.attended, x.registered)}%` : 'Evento próximo') },
     ];
     const top = [...rows].sort((a, b) => b.registered - a.registered).slice(0, 10);
-    const schoolRows = state.schools.map((s) => ({ name: s.name, total: stats.by_school.find((x) => x.school_id === s.id)?.total || 0 }));
+    const schoolRows = attendeeSchools().map((s) => ({ name: s.name, total: stats.by_school.find((x) => x.school_id === s.id)?.total || 0 }));
     const schoolCols = [{ label: 'Escuela', get: (x) => x.name }, { label: 'Registros', get: (x) => x.total }];
     const pastRows = rows.filter((x) => x.date < todayISO());
     const avg = pastRows.length ? Math.round(pastRows.reduce((a, x) => a + pct(x.attended, x.registered), 0) / pastRows.length) : 0;

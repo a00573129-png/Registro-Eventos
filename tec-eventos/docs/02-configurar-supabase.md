@@ -20,6 +20,7 @@ Tiempo estimado: 30 minutos. No requiere programar. Solo hay que copiar, pegar y
    - `sql/04_storage_realtime.sql`
    - `sql/05_datos_iniciales.sql`
    - `sql/06_ajustes_registro_simple.sql` (registro simplificado: correo opcional, procedencia libre, categorías nuevas)
+   - `sql/07_formularios_publicos.sql` (Admisiones, tipos de registro y formulario público de inscripción)
 4. Cada script debe terminar con el mensaje *Success*. Si alguno marca error, no continúe: revise que ejecutó los anteriores en orden.
 
 ## Paso 3. Configurar la autenticación

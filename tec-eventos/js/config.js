@@ -21,6 +21,9 @@ export const CONFIG = {
   // Bucket de Supabase Storage para imágenes de eventos
   IMAGES_BUCKET: 'event-images',
 
+  // Enlace al aviso de privacidad que se muestra en el formulario público (opcional)
+  PRIVACY_URL: '',
+
   // Zona horaria institucional para mostrar fechas
   TIMEZONE: 'America/Mexico_City',
 };

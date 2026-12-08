@@ -8,7 +8,7 @@ Aplicación web para crear eventos, registrar asistentes (de forma manual o con 
 
 ## Puesta en marcha (resumen)
 
-1. Cree un proyecto en Supabase y ejecute los scripts de `sql/` en orden (01 a 06) → [docs/02-configurar-supabase.md](docs/02-configurar-supabase.md)
+1. Cree un proyecto en Supabase y ejecute los scripts de `sql/` en orden (01 a 07) → [docs/02-configurar-supabase.md](docs/02-configurar-supabase.md)
 2. Despliegue la función `supabase/functions/admin-users`. Es la que permite invitar administradores.
 3. Escriba la URL y la clave pública del proyecto en `js/config.js`.
 4. Cree el primer superadministrador → [docs/03-primer-superadministrador.md](docs/03-primer-superadministrador.md)
@@ -18,7 +18,8 @@ Aplicación web para crear eventos, registrar asistentes (de forma manual o con 
 ## Estructura
 
 ```
-index.html                 Página única de la aplicación
+index.html                 Página única de la aplicación (administradores)
+registro.html              Formulario público de inscripción (sin iniciar sesión)
 css/base.css               Colores, tipografía y estilos globales
 css/app.css                Estructura, navegación y componentes
 js/config.js               Conexión a Supabase y logotipo (único archivo a editar)
@@ -44,8 +45,9 @@ docs/                      Manuales en español
 | [06 · Importar archivos](docs/06-manual-importacion.md) | Todos los administradores |
 | [07 · Consultar, asistencia y exportar](docs/07-manual-registros-y-reportes.md) | Todos los administradores |
 | [08 · Publicar en un servidor](docs/08-publicacion.md) | Responsable técnico / TI |
+| [09 · Tipos de registro y formulario público](docs/09-formularios-publicos.md) | Todos los administradores |
 
 ## Extensiones previstas
 
 - **Códigos QR:** cada registro ya tiene un `qr_token` único. Desde la tabla de asistentes se genera el QR, y en *Asistencia* se lee con escáner. Falta solo el envío por correo a cada asistente.
-- **Formulario público de inscripción:** el esquema lo admite con una función RPC adicional y una página pública.
+- **Formulario público:** ya disponible (`registro.html`). Pendiente opcional: enviar el QR por correo al registrarse.

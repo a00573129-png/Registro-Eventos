@@ -1,5 +1,5 @@
 // Asistente de importación de registros desde CSV o Excel
-import { state } from '../../state.js';
+import { state, attendeeSchools } from '../../state.js';
 import { importRows } from '../../data.js';
 import { esc, icon, refreshIcons, options, toast, errMsg, isValidEmail, fmtNum, setBusy, confirmDialog, schoolFromText } from '../../ui.js';
 import { GUEST_TYPES, STANDARD_FIELDS } from '../../constants.js';
@@ -96,7 +96,7 @@ export function renderImport(box, ctx) {
         <div class="panel">
           <h3 class="panel-title">Opciones de importación</h3>
           <div class="field"><label for="d-school">Clasificación por escuela si la fila no trae escuela ni procedencia</label>
-            <select class="input" id="d-school">${options(state.schools, st.defaults.school_id, { placeholder: 'Sin clasificar' })}</select></div>
+            <select class="input" id="d-school">${options(attendeeSchools(), st.defaults.school_id, { placeholder: 'Sin clasificar' })}</select></div>
           <div class="field" style="margin-top:12px"><label for="d-type">Tipo de invitado si no viene en el archivo</label>
             <select class="input" id="d-type">${options({ auto: 'Automático según la procedencia', ...GUEST_TYPES }, st.defaults.guest_type)}</select></div>
           <div class="field" style="margin-top:12px"><span class="field-label">Personas que ya están registradas en este evento</span>

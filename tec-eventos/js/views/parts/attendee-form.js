@@ -1,10 +1,10 @@
 // Formulario breve de alta / edición de asistente
 // Visibles: nombre, apellidos, puesto, procedencia y (opcional) alimentación.
 // "Más datos" agrupa el resto: correo, teléfono, tipo de invitado, estatus, etc.
-import { state } from '../../state.js';
+import { state, attendeeSchools } from '../../state.js';
 import { registerAttendee, updateRegistration } from '../../data.js';
 import { esc, icon, modal, options, toast, errMsg, setBusy, isValidEmail, readForm, schoolFromText, refreshIcons } from '../../ui.js';
-import { GUEST_TYPES, STATUS, DIETS, ALLERGENS, STANDARD_FIELDS, DEFAULT_FORM_CONFIG } from '../../constants.js';
+import { GUEST_TYPES, STATUS, DIETS, ALLERGENS, STANDARD_FIELDS, DEFAULT_FORM_CONFIG, TEMPLATES } from '../../constants.js';
 
 const yesNo = (name, val) => `
   <div class="chips">
@@ -28,7 +28,7 @@ function customInput(f, val) {
 
 // Sugerencias para el campo Procedencia: escuelas del Tec + procedencias ya capturadas en el evento
 function originSuggestions(regs = []) {
-  const set = new Set(state.schools.filter((s) => s.id !== 5).map((s) => s.name));
+  const set = new Set(attendeeSchools().filter((s) => s.id !== 5).map((s) => s.name));
   for (const r of regs) if (r.person?.organization) set.add(r.person.organization);
   return [...set].sort((a, b) => a.localeCompare(b, 'es'));
 }
@@ -55,19 +55,33 @@ export function openAttendeeForm({ event, reg = null, healthAllowed, onSaved, re
   const optStd = Object.keys(STANDARD_FIELDS).filter((k) => std[k]?.enabled && !std[k].required);
   const reqCustom = custom.filter((f) => f.required); const optCustom = custom.filter((f) => !f.required);
   const hasFood = event.food_enabled;
+  const labels = fc.labels || {};
+  const tdef = TEMPLATES[event.registration_template || fc.template || 'personalizado'];
+  const mainKeys = tdef?.fields ? tdef.fields.map(([k]) => k) : ['first_name', 'last_name', 'position', 'organization', ...reqStd];
+  const extraKeys = ['position', 'organization', ...optStd].filter((k) => !mainKeys.includes(k));
+
+  function fieldHTML(k) {
+    if (k === 'first_name') return `<div class="field"><label for="a-first">${esc(labels.first_name || 'Nombre')}<span class="req">*</span></label><input class="input" id="a-first" name="first_name" required value="${esc(p.first_name)}" autocomplete="off"><span class="error-text">Escribe el nombre.</span></div>`;
+    if (k === 'last_name') return `<div class="field"><label for="a-last">${esc(labels.last_name || 'Apellidos')}<span class="req">*</span></label><input class="input" id="a-last" name="last_name" required value="${esc(p.last_name)}" autocomplete="off"><span class="error-text">Escribe los apellidos.</span></div>`;
+    if (k === 'position') return `<div class="field"><label for="a-position">${esc(labels.position || 'Puesto')}${tdef?.fields && mainKeys.includes('position') ? '<span class="req">*</span>' : ''}</label><input class="input" id="a-position" name="position" value="${esc(p.position)}" ${tdef?.fields && mainKeys.includes('position') ? 'required' : ''} placeholder="Ej. Director de Finanzas"><span class="error-text">Campo obligatorio.</span></div>`;
+    if (k === 'organization') {
+      const req = tdef?.fields && mainKeys.includes('organization');
+      return `<div class="field"><label for="a-origin">${esc(labels.organization || 'Procedencia')}${req ? '<span class="req">*</span>' : ''}</label>
+        <input class="input" id="a-origin" name="organization" list="origin-list" value="${esc(origin)}" placeholder="Escuela, empresa u organización" autocomplete="off" ${req ? 'required' : ''}>
+        <datalist id="origin-list">${originSuggestions(regs).map((o) => `<option value="${esc(o)}">`).join('')}</datalist>
+        <span class="error-text">Campo obligatorio.</span><span class="hint">Escríbela libremente o elige una sugerencia.</span></div>`;
+    }
+    const lbl = labels[k] || STANDARD_FIELDS[k];
+    const req = mainKeys.includes(k) && (tdef?.fields || std[k]?.required);
+    return `<div class="field"><label for="a-${k}">${esc(lbl)}${req ? '<span class="req">*</span>' : ''}</label>
+      <input class="input" id="a-${k}" name="${k}" type="${types[k] || 'text'}" value="${esc(p[k])}" ${req ? 'required' : ''}><span class="error-text">${k === 'email' ? 'Escribe un correo válido.' : 'Campo obligatorio.'}</span></div>`;
+  }
   const foodOpen = reg && (reg.requires_food || h.has_allergies || h.has_restrictions);
 
   const body = `
     <form id="att-form" novalidate>
       <div class="fields">
-        <div class="field"><label for="a-first">Nombre<span class="req">*</span></label><input class="input" id="a-first" name="first_name" required value="${esc(p.first_name)}" autocomplete="off"><span class="error-text">Escribe el nombre.</span></div>
-        <div class="field"><label for="a-last">Apellidos<span class="req">*</span></label><input class="input" id="a-last" name="last_name" required value="${esc(p.last_name)}" autocomplete="off"><span class="error-text">Escribe los apellidos.</span></div>
-        <div class="field"><label for="a-position">Puesto</label><input class="input" id="a-position" name="position" value="${esc(p.position)}" placeholder="Ej. Director de Finanzas, estudiante de 5.º semestre"></div>
-        <div class="field"><label for="a-origin">Procedencia</label>
-          <input class="input" id="a-origin" name="organization" list="origin-list" value="${esc(origin)}" placeholder="Escuela, empresa u organización" autocomplete="off">
-          <datalist id="origin-list">${originSuggestions(regs).map((o) => `<option value="${esc(o)}">`).join('')}</datalist>
-          <span class="hint">Escríbela libremente o elige una sugerencia.</span></div>
-        ${reqStd.map((k) => stdField(k, types[k])).join('')}
+        ${mainKeys.map(fieldHTML).join('')}
         ${reqCustom.map((f) => customInput(f, answers[f.key])).join('')}
       </div>
 
@@ -95,11 +109,11 @@ export function openAttendeeForm({ event, reg = null, healthAllowed, onSaved, re
       <details class="more" ${reg ? '' : ''}>
         <summary>${icon('list-plus', 'icon-sm')} Más datos <span class="muted">(opcional)</span></summary>
         <div class="fields">
-          ${optStd.map((k) => stdField(k, types[k])).join('')}
+          ${extraKeys.map(fieldHTML).join('')}
           <div class="field"><label for="a-type">Tipo de invitado</label><select class="input" id="a-type" name="guest_type">${options(GUEST_TYPES, reg?.guest_type || guestFromSchool(schoolFromText(origin)))}</select></div>
           <div class="field"><label for="a-status">Estatus de registro</label><select class="input" id="a-status" name="status">${options(STATUS, reg?.status || defaultStatus)}</select></div>
           <div class="field full"><label for="a-school">Clasificación por escuela (para reportes)</label>
-            <select class="input" id="a-school" name="school_id">${options(state.schools, p.school_id ?? schoolFromText(origin) ?? '', { placeholder: 'Sin clasificar' })}</select>
+            <select class="input" id="a-school" name="school_id">${options(attendeeSchools(), p.school_id ?? schoolFromText(origin) ?? '', { placeholder: 'Sin clasificar' })}</select>
             <span class="hint">Se asigna sola según la procedencia. Cámbiala si no es correcta.</span></div>
           ${optCustom.map((f) => customInput(f, answers[f.key])).join('')}
         </div>

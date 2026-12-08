@@ -18,7 +18,7 @@ export async function render(el) {
       <div class="field grow"><label for="q">Buscar</label><div class="search">${icon('search')}<input class="input" id="q" type="search" placeholder="Nombre, sede u organizador"></div></div>
       <div class="field"><label for="scope">Mostrar</label><select class="input" id="scope">${options({ mine: 'Eventos que administro', all: 'Todos los eventos' }, f.scope)}</select></div>
       <div class="field"><label for="when">Fecha</label><select class="input" id="when">${options({ upcoming: 'Próximos', past: 'Realizados', all: 'Todos' }, f.when)}</select></div>
-      <div class="field"><label for="school">Escuela organizadora</label><select class="input" id="school">${options(state.schools, '', { placeholder: 'Todas' })}</select></div>
+      <div class="field"><label for="school">Escuela o área organizadora</label><select class="input" id="school">${options(state.schools, '', { placeholder: 'Todas' })}</select></div>
       <div class="field"><label for="cat">Categoría</label><select class="input" id="cat">${options(state.categories, '', { placeholder: 'Todas' })}</select></div>
     </div>
     <div id="list"></div>

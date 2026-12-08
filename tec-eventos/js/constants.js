@@ -83,3 +83,32 @@ export const ENTITIES = {
 // Paleta categórica de gráficas (validada para daltonismo; ver docs)
 export const CHART_COLORS = ['#2350C8', '#D98E04', '#2AA198', '#9B59B6', '#D1495B'];
 export const TEC_BLUE = '#0834A4';
+
+// Tipos de registro: cada uno define los campos del formulario (todos obligatorios) y si incluye alimentos
+export const TEMPLATES = {
+  externos_basico: {
+    label: 'Estudiantes externos', desc: 'Alumnos de otras escuelas o preparatorias.', food: false,
+    fields: [['first_name', 'Nombre'], ['last_name', 'Apellidos'], ['organization', 'Escuela de procedencia'], ['phone', 'Teléfono']],
+  },
+  comunidad_tec: {
+    label: 'Comunidad Tec', desc: 'Alumnos y profesores del Tecnológico de Monterrey.', food: false,
+    fields: [['first_name', 'Nombre'], ['last_name', 'Apellidos'], ['email', 'Correo institucional'], ['institutional_id', 'Matrícula o nómina']],
+  },
+  externos_alimentos: {
+    label: 'Estudiantes externos con alimentos', desc: 'Alumnos de otras escuelas, con preferencias y alergias alimentarias.', food: true,
+    fields: [['first_name', 'Nombre'], ['last_name', 'Apellidos'], ['organization', 'Escuela de procedencia'], ['phone', 'Teléfono']],
+  },
+  visitantes: {
+    label: 'Visitantes externos', desc: 'Personas de empresas e instituciones.', food: false,
+    fields: [['first_name', 'Nombre'], ['last_name', 'Apellidos'], ['phone', 'Teléfono'], ['organization', 'Institución o empresa'], ['position', 'Cargo']],
+  },
+  visitantes_alimentos: {
+    label: 'Visitantes externos con alimentos', desc: 'Empresas e instituciones, con preferencias y alergias alimentarias.', food: true,
+    fields: [['first_name', 'Nombre'], ['last_name', 'Apellidos'], ['phone', 'Teléfono'], ['organization', 'Institución o empresa'], ['position', 'Cargo']],
+  },
+  personalizado: {
+    label: 'Personalizado', desc: 'Nombre, apellidos, puesto y procedencia, más los campos que elijas abajo.', food: null, fields: null,
+  },
+};
+
+export const SOURCES = { manual: 'Manual', importacion: 'Importado', qr: 'Código QR', formulario: 'Formulario público' };
