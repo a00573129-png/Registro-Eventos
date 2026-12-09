@@ -33,8 +33,24 @@ const yesNo = (name) => `<div class="chips">
   <label class="chip-check"><input type="radio" name="${name}" value="true"><span>Sí</span></label>
   <label class="chip-check"><input type="radio" name="${name}" value="false" checked><span>No</span></label></div>`;
 
+// Campos propios del evento (definidos por el organizador)
+function customField(f) {
+  const id = `c-${f.key}`; const req = f.required ? 'required' : '';
+  const label = `<label for="${id}">${esc(f.label)}${f.required ? '<span class="req">*</span>' : ''}</label>`;
+  const err = '<span class="error-text">Este dato es obligatorio.</span>';
+  switch (f.type) {
+    case 'textarea': return `<div class="field full">${label}<textarea class="input" id="${id}" data-cf="${esc(f.key)}" ${req}></textarea>${err}</div>`;
+    case 'number': return `<div class="field">${label}<input class="input" type="number" id="${id}" data-cf="${esc(f.key)}" ${req}>${err}</div>`;
+    case 'date': return `<div class="field">${label}<input class="input" type="date" id="${id}" data-cf="${esc(f.key)}" ${req}>${err}</div>`;
+    case 'select': return `<div class="field">${label}<select class="input" id="${id}" data-cf="${esc(f.key)}" ${req}>${options(Object.fromEntries((f.options || []).map((o) => [o, o])), '', { placeholder: 'Selecciona' })}</select>${err}</div>`;
+    case 'checkbox': return `<div class="field full"><label class="check"><input type="checkbox" data-cf="${esc(f.key)}"> ${esc(f.label)}</label></div>`;
+    default: return `<div class="field">${label}<input class="input" id="${id}" data-cf="${esc(f.key)}" ${req}>${err}</div>`;
+  }
+}
+
 function render(ev) {
   const fields = fieldsFor(ev);
+  const custom = ev.form_config?.custom || [];
   const w = fmtDate(ev.event_date, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const when = w.charAt(0).toUpperCase() + w.slice(1);
   const hours = `${fmtTime(ev.start_time)}${ev.end_time ? ' a ' + fmtTime(ev.end_time) : ''} h`;
@@ -60,6 +76,7 @@ function render(ev) {
         ${fields.map((f) => `<div class="field ${f.key === 'organization' ? 'full' : ''}"><label for="p-${f.key}">${esc(f.label)}${f.required ? '<span class="req">*</span>' : ''}</label>
           <input class="input" id="p-${f.key}" name="${f.key}" type="${TYPES[f.key] || 'text'}" ${f.required ? 'required' : ''} autocomplete="${{ first_name: 'given-name', last_name: 'family-name', email: 'email', phone: 'tel', organization: 'organization', position: 'organization-title' }[f.key] || 'off'}">
           <span class="error-text">${f.key === 'email' ? 'Escribe un correo válido.' : 'Este dato es obligatorio.'}</span></div>`).join('')}
+        ${custom.map(customField).join('')}
       </div>
 
       ${ev.food_enabled ? `
@@ -100,7 +117,7 @@ function render(ev) {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     let first = null;
-    form.querySelectorAll('input.input').forEach((inp) => {
+    form.querySelectorAll('input.input, select.input[required], textarea.input[required]').forEach((inp) => {
       const empty = !inp.value.trim();
       const bad = (inp.required && empty) || (inp.type === 'email' && !empty && !isValidEmail(inp.value));
       inp.closest('.field')?.classList.toggle('has-error', bad);
@@ -111,6 +128,10 @@ function render(ev) {
 
     const data = {};
     fields.forEach((f) => { data[f.key] = form.elements[f.key].value.trim(); });
+    data.custom_answers = {};
+    form.querySelectorAll('[data-cf]').forEach((inp) => {
+      data.custom_answers[inp.dataset.cf] = inp.type === 'checkbox' ? inp.checked : inp.type === 'number' && inp.value !== '' ? Number(inp.value) : (inp.value.trim() || null);
+    });
     data.website = form.website.value;
     data.consent = true;
     if (ev.food_enabled) {
