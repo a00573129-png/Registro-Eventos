@@ -129,7 +129,7 @@ export async function render(el) {
       k('Personas registradas', fmtNum(s.registered), 'Excluye cancelaciones', true),
       k('Asistentes confirmados', fmtNum(s.confirmed), 'Confirmados y asistentes'),
       k('Personas que asistieron', fmtNum(s.attended)),
-      k('Porcentaje de asistencia', `${rate}%`, 'Sobre eventos ya realizados', true),
+      k('Porcentaje de asistencia', `${rate}%`, 'Eventos de hoy y anteriores', true),
       k('Pendientes de confirmar', fmtNum(s.pending), 'Estatus registrado o pendiente'),
     ].join('');
   }
@@ -140,7 +140,8 @@ export async function render(el) {
     charts.push(barChart($('#c-events'), byEvent.map((e) => e.name), [{ label: 'Registrados', data: byEvent.map((e) => e.registered) }]));
 
     const t = todayISO();
-    const past = stats.by_event.filter((e) => e.date < t).slice(-10);
+    // Eventos de hoy o anteriores, y cualquier evento que ya tenga asistencias registradas
+    const past = stats.by_event.filter((e) => e.date <= t || e.attended > 0).slice(-10);
     charts.push(barChart($('#c-att'), past.map((e) => e.name), [
       { label: 'Registrados', data: past.map((e) => e.registered) },
       { label: 'Asistieron', data: past.map((e) => e.attended) },
@@ -180,14 +181,14 @@ export async function render(el) {
       { label: 'Categoría', get: (x) => category(x.ev.category_id)?.name || '' },
       { label: 'Registrados', get: (x) => x.registered },
       { label: 'Asistieron', get: (x) => x.attended },
-      { label: '% asistencia', get: (x) => (x.date < todayISO() ? `${pct(x.attended, x.registered)}%` : 'Evento próximo') },
+      { label: '% asistencia', get: (x) => (x.date <= todayISO() || x.attended > 0 ? `${pct(x.attended, x.registered)}%` : 'Evento próximo') },
     ];
     const top = [...rows].sort((a, b) => b.registered - a.registered).slice(0, 10);
     const schoolRows = state.schools.map((s) => { const x = stats.by_school.find((y) => y.school_id === s.id); return { name: s.name, events: x?.events || 0, total: x?.total || 0 }; }).filter((x) => x.events > 0);
     const schoolCols = [{ label: 'Escuela o área organizadora', get: (x) => x.name }, { label: 'Eventos', get: (x) => x.events }, { label: 'Registros', get: (x) => x.total }];
     const originRows = stats.by_origin || [];
     const originCols = [{ label: 'Procedencia', get: (x) => x.origin }, { label: 'Asistentes', get: (x) => x.total }];
-    const pastRows = rows.filter((x) => x.date < todayISO());
+    const pastRows = rows.filter((x) => x.date <= todayISO());
     const avg = pastRows.length ? Math.round(pastRows.reduce((a, x) => a + pct(x.attended, x.registered), 0) / pastRows.length) : 0;
     const periodText = `${PERIODS[f.period]}${r.from || r.to ? ` (${r.from ? fmtDate(r.from) : 'inicio'} – ${r.to ? fmtDate(r.to) : 'hoy en adelante'})` : ''}`;
     const summary = [
