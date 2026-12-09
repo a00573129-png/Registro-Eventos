@@ -25,7 +25,7 @@ function fieldsFor(ev) {
   if (t?.fields) return t.fields.map(([k, l]) => ({ key: k, label: labels[k] || l, required: true }));
   const std = ev.form_config?.standard || {};
   const req = new Set(ev.form_config?.public_required || ['first_name', 'last_name']);
-  const keys = ['first_name', 'last_name', 'position', 'organization', ...['email', 'phone', 'institutional_id'].filter((k) => std[k]?.enabled)];
+  const keys = ['first_name', 'last_name', 'position', 'organization', ...['email', 'phone', 'institutional_id', 'program'].filter((k) => std[k]?.enabled)];
   return keys.map((k) => ({ key: k, label: labels[k] || LABELS[k], required: req.has(k) }));
 }
 
@@ -74,7 +74,7 @@ function render(ev) {
       <h2>Tus datos</h2>
       <div class="fields">
         ${fields.map((f) => `<div class="field ${f.key === 'organization' ? 'full' : ''}"><label for="p-${f.key}">${esc(f.label)}${f.required ? '<span class="req">*</span>' : ''}</label>
-          <input class="input" id="p-${f.key}" name="${f.key}" type="${TYPES[f.key] || 'text'}" ${f.required ? 'required' : ''} autocomplete="${{ first_name: 'given-name', last_name: 'family-name', email: 'email', phone: 'tel', organization: 'organization', position: 'organization-title' }[f.key] || 'off'}">
+          <input class="input" id="p-${f.key}" name="${f.key}" type="${TYPES[f.key] || 'text'}" ${f.required ? 'required' : ''} autocomplete="${{ program: 'off', first_name: 'given-name', last_name: 'family-name', email: 'email', phone: 'tel', organization: 'organization', position: 'organization-title' }[f.key] || 'off'}">
           <span class="error-text">${f.key === 'email' ? 'Escribe un correo válido.' : 'Este dato es obligatorio.'}</span></div>`).join('')}
         ${custom.map(customField).join('')}
       </div>
