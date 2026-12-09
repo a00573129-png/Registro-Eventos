@@ -140,8 +140,10 @@ export async function render(el) {
     charts.push(barChart($('#c-events'), byEvent.map((e) => e.name), [{ label: 'Registrados', data: byEvent.map((e) => e.registered) }]));
 
     const t = todayISO();
-    // Eventos de hoy o anteriores, y cualquier evento que ya tenga asistencias registradas
-    const past = stats.by_event.filter((e) => e.date <= t || e.attended > 0).slice(-10);
+    // Todos los eventos del filtro (los 10 más cercanos a hoy): registrados contra asistentes
+    const past = [...stats.by_event]
+      .sort((a, b) => Math.abs(new Date(a.date) - new Date(t)) - Math.abs(new Date(b.date) - new Date(t)))
+      .slice(0, 10).sort((a, b) => a.date.localeCompare(b.date));
     charts.push(barChart($('#c-att'), past.map((e) => e.name), [
       { label: 'Registrados', data: past.map((e) => e.registered) },
       { label: 'Asistieron', data: past.map((e) => e.attended) },
