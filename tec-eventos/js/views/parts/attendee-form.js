@@ -57,7 +57,8 @@ export function openAttendeeForm({ event, reg = null, healthAllowed, onSaved, re
   const hasFood = event.food_enabled;
   const labels = fc.labels || {};
   const tdef = TEMPLATES[event.registration_template || fc.template || 'personalizado'];
-  const mainKeys = tdef?.fields ? tdef.fields.map(([k]) => k) : ['first_name', 'last_name', 'position', 'organization', ...reqStd];
+  // Personalizado: todos los campos activados en "Mostrar" aparecen a la vista
+  const mainKeys = tdef?.fields ? tdef.fields.map(([k]) => k) : ['first_name', 'last_name', 'position', 'organization', ...reqStd, ...optStd];
   const extraKeys = ['position', 'organization', ...optStd].filter((k) => !mainKeys.includes(k));
 
   function fieldHTML(k) {
@@ -82,7 +83,7 @@ export function openAttendeeForm({ event, reg = null, healthAllowed, onSaved, re
     <form id="att-form" novalidate>
       <div class="fields">
         ${mainKeys.map(fieldHTML).join('')}
-        ${reqCustom.map((f) => customInput(f, answers[f.key])).join('')}
+        ${custom.map((f) => customInput(f, answers[f.key])).join('')}
       </div>
 
       ${hasFood ? `
@@ -115,7 +116,6 @@ export function openAttendeeForm({ event, reg = null, healthAllowed, onSaved, re
           <div class="field full"><label for="a-school">Clasificación por escuela (para reportes)</label>
             <select class="input" id="a-school" name="school_id">${options(attendeeSchools(), p.school_id ?? schoolFromText(origin) ?? '', { placeholder: 'Sin clasificar' })}</select>
             <span class="hint">Se asigna sola según la procedencia. Cámbiala si no es correcta.</span></div>
-          ${optCustom.map((f) => customInput(f, answers[f.key])).join('')}
         </div>
       </details>
     </form>`;
