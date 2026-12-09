@@ -65,6 +65,8 @@ export function renderAttendees(box, ctx) {
   const { event, healthAllowed } = ctx;
   const ui = ctx.ui.att ||= { q: '', school: '', type: '', status: '', sort: 'last', page: 0, selected: new Set() };
   const canAdd = event.registration_open && event.allow_manual;
+  // Hasta 3 campos personalizados se muestran como columnas (todos se exportan)
+  const customCols = (event.form_config?.custom || []).slice(0, 3);
 
   box.innerHTML = `
     ${!event.registration_open ? `<div class="notice warn">${icon('lock')}<div>Los registros de este evento están deshabilitados. Puedes editar a los asistentes existentes; para agregar nuevos, habilita el registro en la configuración del evento.</div></div>` : ''}
@@ -155,7 +157,7 @@ export function renderAttendees(box, ctx) {
       <div class="table-wrap"><table class="table">
         <thead><tr>
           <th class="col-check"><input type="checkbox" id="sel-all" ${allOnPage ? 'checked' : ''} aria-label="Seleccionar página"></th>
-          <th>Asistente</th><th>Procedencia</th><th>Tipo</th><th>Estatus</th>
+          <th>Asistente</th><th>Procedencia</th><th>Tipo</th>${customCols.map((c) => `<th>${esc(c.label)}</th>`).join('')}<th>Estatus</th>
           ${event.food_enabled ? '<th>Alimentación</th>' : ''}
           <th>Registro</th><th class="actions"><span class="sr-only">Acciones</span></th></tr></thead>
         <tbody>${pageRows.map((r) => `
@@ -164,6 +166,7 @@ export function renderAttendees(box, ctx) {
             <td><div class="cell-main">${esc(r.person?.last_name)}, ${esc(r.person?.first_name)}</div><div class="cell-sub">${esc([r.person?.position, r.person?.email].filter(Boolean).join(' · '))}</div></td>
             <td><div>${esc(r.person?.organization || (r.person?.school_id ? schoolName(r.person.school_id) : '—'))}</div>${r.person?.school_id ? `<div class="cell-sub">${esc(schoolCode(r.person.school_id))}</div>` : ''}</td>
             <td>${esc(GUEST_TYPES[r.guest_type])}</td>
+            ${customCols.map((c) => { const v = r.custom_answers?.[c.key]; return `<td>${esc(v === true ? 'Sí' : v === false ? 'No' : v ?? '—')}</td>`; }).join('')}
             <td><select class="input input-sm" data-status="${r.id}" aria-label="Estatus" style="min-width:150px">${options(STATUS, r.status)}</select></td>
             ${event.food_enabled ? `<td>${r.requires_food ? esc(DIETS[r.diet_type] || 'Sí') : '<span class="muted">No requiere</span>'}
               ${healthAllowed && (r.health?.has_allergies || r.health?.has_restrictions) ? `<div class="cell-sub" style="color:var(--danger)">${icon('alert-triangle', 'icon-sm')} ${r.health.has_allergies ? 'Alergias' : ''}${r.health.has_allergies && r.health.has_restrictions ? ' y ' : ''}${r.health.has_restrictions ? 'restricciones' : ''}</div>` : ''}</td>` : ''}

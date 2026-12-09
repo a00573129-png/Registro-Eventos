@@ -14,7 +14,8 @@ export function renderPublicForm(box, ctx) {
   }
   const t = TEMPLATES[event.registration_template] || TEMPLATES.personalizado;
   const url = publicFormUrl(event);
-  const fields = t.fields ? t.fields.map(([, l]) => l) : ['Nombre', 'Apellidos', 'Puesto', 'Procedencia'];
+  const fields = [...(t.fields ? t.fields.map(([, l]) => l) : ['Nombre', 'Apellidos', 'Puesto', 'Procedencia']),
+    ...(event.form_config?.custom || []).map((c) => c.label)];
   const fromForm = ctx.regs.filter((r) => r.source === 'formulario').length;
   let qrSvg = '';
   if (window.qrcode && event.public_form_token) { const q = window.qrcode(0, 'M'); q.addData(url); q.make(); qrSvg = q.createSvgTag({ cellSize: 6, margin: 2, scalable: true }); }
