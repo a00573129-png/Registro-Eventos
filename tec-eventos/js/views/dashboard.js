@@ -1,5 +1,5 @@
 // Dashboard principal con indicadores, próximos eventos, gráficas y reporte general
-import { state, schoolName, canManage, isSuper, category, attendeeSchools } from '../state.js';
+import { state, schoolName, canManage, isSuper, category } from '../state.js';
 import { listEvents, dashboardStats, subscribe } from '../data.js';
 import { esc, icon, refreshIcons, fmtNum, pct, fmtDate, fmtTime, todayISO, options, debounce, toast, errMsg, emptyHTML, parseDate } from '../ui.js';
 import { MODALITIES } from '../constants.js';
@@ -53,7 +53,7 @@ export async function render(el) {
       <div class="field hidden" id="f-range-from"><label for="f-from">Desde</label><input class="input" type="date" id="f-from"></div>
       <div class="field hidden" id="f-range-to"><label for="f-to">Hasta</label><input class="input" type="date" id="f-to"></div>
       <div class="field grow"><label for="f-event">Evento</label><select class="input" id="f-event"></select></div>
-      <div class="field"><label for="f-school">Escuela de los asistentes</label><select class="input" id="f-school">${options(attendeeSchools(), '', { placeholder: 'Todas las escuelas' })}</select></div>
+      <div class="field"><label for="f-school">Escuela o área organizadora</label><select class="input" id="f-school">${options(state.schools, '', { placeholder: 'Todas' })}</select></div>
     </div>
 
     <section class="section"><div class="kpis kpis-4" id="kpis"></div></section>
@@ -66,8 +66,14 @@ export async function render(el) {
     <section class="section grid-2">
       <div><div class="section-head"><h2>Registros por evento</h2><button class="btn btn-sm btn-ghost" data-table="events">${icon('table')} Ver tabla</button></div><div class="chart-box tall"><canvas id="c-events" aria-label="Registros por evento" role="img"></canvas></div></div>
       <div><div class="section-head"><h2>Asistencia por evento</h2><button class="btn btn-sm btn-ghost" data-table="attendance">${icon('table')} Ver tabla</button></div><div class="chart-box tall"><canvas id="c-att" aria-label="Asistencia por evento" role="img"></canvas></div></div>
-      <div><div class="section-head"><h2>Asistentes por escuela</h2><button class="btn btn-sm btn-ghost" data-table="schools">${icon('table')} Ver tabla</button></div><div class="chart-box"><canvas id="c-school" aria-label="Distribución por escuela" role="img"></canvas></div></div>
+      <div><div class="section-head"><h2>Registros por escuela organizadora</h2><button class="btn btn-sm btn-ghost" data-table="schools">${icon('table')} Ver tabla</button></div><div class="chart-box"><canvas id="c-school" aria-label="Registros por escuela o área que organiza el evento" role="img"></canvas></div></div>
       <div><div class="section-head"><h2>Evolución de registros</h2><button class="btn btn-sm btn-ghost" data-table="days">${icon('table')} Ver tabla</button></div><div class="chart-box"><canvas id="c-days" aria-label="Registros acumulados en el tiempo" role="img"></canvas></div></div>
+    </section>
+
+    <section class="section">
+      <div class="section-head"><div><h2>Procedencia de los asistentes</h2><p>Escuela, empresa u organización de donde viene cada persona (las 10 más frecuentes).</p></div>
+        <button class="btn btn-sm btn-ghost" data-table="origin">${icon('table')} Ver tabla</button></div>
+      <div class="chart-box"><canvas id="c-origin" aria-label="Procedencia de los asistentes" role="img"></canvas></div>
     </section>`;
   refreshIcons();
 
@@ -140,10 +146,13 @@ export async function render(el) {
       { label: 'Asistieron', data: past.map((e) => e.attended) },
     ]));
 
-    const bySchool = attendeeSchools().map((s) => ({ name: s.name, total: stats.by_school.find((x) => x.school_id === s.id)?.total || 0 }));
+    const bySchool = state.schools.map((s) => { const x = stats.by_school.find((y) => y.school_id === s.id); return { name: s.name, total: x?.total || 0, events: x?.events || 0 }; })
+      .filter((s) => s.events > 0 || (!f.schoolId && s.id !== 5));
     const noSchool = stats.by_school.find((x) => x.school_id === null)?.total || 0;
-    if (noSchool) bySchool.push({ name: 'Sin escuela asignada', total: noSchool });
-    charts.push(barChart($('#c-school'), bySchool.map((s) => s.name), [{ label: 'Asistentes', data: bySchool.map((s) => s.total) }]));
+    if (noSchool) bySchool.push({ name: 'Sin escuela organizadora', total: noSchool });
+    charts.push(barChart($('#c-school'), bySchool.map((s) => s.name), [{ label: 'Registros', data: bySchool.map((s) => s.total) }]));
+    const origins = stats.by_origin || [];
+    charts.push(barChart($('#c-origin'), origins.map((o) => o.origin), [{ label: 'Asistentes', data: origins.map((o) => o.total) }]));
 
     let acc = 0;
     const days = stats.by_day.map((d) => ({ day: d.day, total: d.total, acc: (acc += d.total) }));
@@ -153,7 +162,8 @@ export async function render(el) {
       const k = b.dataset.table;
       if (k === 'events') showTable('Registros por evento', ['Evento', 'Registrados'], byEvent.map((e) => [e.name, e.registered]));
       if (k === 'attendance') showTable('Asistencia por evento', ['Evento', 'Registrados', 'Asistieron', '% asistencia'], past.map((e) => [e.name, e.registered, e.attended, `${pct(e.attended, e.registered)}%`]));
-      if (k === 'schools') showTable('Asistentes por escuela', ['Escuela', 'Asistentes'], bySchool.map((s) => [s.name, s.total]));
+      if (k === 'schools') showTable('Registros por escuela organizadora', ['Escuela o área', 'Eventos', 'Registros'], bySchool.map((s) => [s.name, s.events ?? 0, s.total]));
+      if (k === 'origin') showTable('Procedencia de los asistentes', ['Procedencia', 'Asistentes'], origins.map((o) => [o.origin, o.total]));
       if (k === 'days') showTable('Evolución de registros', ['Fecha', 'Nuevos', 'Acumulado'], days.map((d) => [fmtDate(d.day), d.total, d.acc]));
     }; });
   }
@@ -173,14 +183,16 @@ export async function render(el) {
       { label: '% asistencia', get: (x) => (x.date < todayISO() ? `${pct(x.attended, x.registered)}%` : 'Evento próximo') },
     ];
     const top = [...rows].sort((a, b) => b.registered - a.registered).slice(0, 10);
-    const schoolRows = attendeeSchools().map((s) => ({ name: s.name, total: stats.by_school.find((x) => x.school_id === s.id)?.total || 0 }));
-    const schoolCols = [{ label: 'Escuela', get: (x) => x.name }, { label: 'Registros', get: (x) => x.total }];
+    const schoolRows = state.schools.map((s) => { const x = stats.by_school.find((y) => y.school_id === s.id); return { name: s.name, events: x?.events || 0, total: x?.total || 0 }; }).filter((x) => x.events > 0);
+    const schoolCols = [{ label: 'Escuela o área organizadora', get: (x) => x.name }, { label: 'Eventos', get: (x) => x.events }, { label: 'Registros', get: (x) => x.total }];
+    const originRows = stats.by_origin || [];
+    const originCols = [{ label: 'Procedencia', get: (x) => x.origin }, { label: 'Asistentes', get: (x) => x.total }];
     const pastRows = rows.filter((x) => x.date < todayISO());
     const avg = pastRows.length ? Math.round(pastRows.reduce((a, x) => a + pct(x.attended, x.registered), 0) / pastRows.length) : 0;
     const periodText = `${PERIODS[f.period]}${r.from || r.to ? ` (${r.from ? fmtDate(r.from) : 'inicio'} – ${r.to ? fmtDate(r.to) : 'hoy en adelante'})` : ''}`;
     const summary = [
       ['Periodo', periodText],
-      ['Escuela de asistentes', f.schoolId ? schoolName(f.schoolId) : 'Todas'],
+      ['Escuela o área organizadora', f.schoolId ? schoolName(f.schoolId) : 'Todas'],
       ['Eventos', stats.events_total], ['Eventos realizados', stats.events_past],
       ['Total de registros', stats.registered], ['Total de asistentes', stats.attended],
       ['Asistencia promedio por evento realizado', `${avg}%`],
@@ -191,14 +203,16 @@ export async function render(el) {
       { name: 'Resumen', columns: [{ label: 'Indicador', get: (x) => x[0] }, { label: 'Valor', get: (x) => x[1] }], rows: summary },
       { name: 'Eventos', columns: cols, rows },
       { name: 'Mayor participación', columns: cols, rows: top },
-      { name: 'Por escuela', columns: schoolCols, rows: schoolRows },
+      { name: 'Por escuela organizadora', columns: schoolCols, rows: schoolRows },
+      { name: 'Procedencia', columns: originCols, rows: originRows },
     ]);
     if (kind === 'pdf') exportPDF(name, {
       title: 'Reporte general de eventos', subtitle: periodText,
       sections: [
         { heading: 'Resumen', pairs: summary },
         { heading: 'Eventos con mayor participación', columns: cols, rows: top },
-        { heading: 'Registros por escuela', columns: schoolCols, rows: schoolRows },
+        { heading: 'Registros por escuela organizadora', columns: schoolCols, rows: schoolRows },
+        { heading: 'Principales procedencias de los asistentes', columns: originCols, rows: originRows },
         { heading: 'Detalle por evento', columns: cols, rows },
       ],
     });
