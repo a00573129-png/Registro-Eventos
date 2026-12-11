@@ -1,0 +1,129 @@
+-- =====================================================================
+-- 09 · CAMPOS PERSONALIZADOS EN EL FORMULARIO PÚBLICO
+-- Guarda las respuestas a los campos propios de cada evento.
+-- Ejecutar después del 08. Se puede ejecutar más de una vez.
+-- =====================================================================
+
+-- 5) Inscripción pública: valida el evento, evita duplicados y respeta el cupo
+create or replace function public.public_register(p_token uuid, p jsonb)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  v_event public.events;
+  v_left integer;
+  v_person uuid;
+  v_reg uuid;
+  v_qr uuid;
+  v_clean jsonb;
+  v_guest public.guest_type;
+  v_req text;
+  v_t text := '';
+  v_cf jsonb;
+  v_val jsonb;
+  v_answers jsonb := '{}'::jsonb;
+begin
+  select * into v_event from public.events where public_form_token = p_token;
+  if not found or not v_event.public_form_enabled then
+    raise exception 'Este formulario no está disponible.' using errcode = 'P0001';
+  end if;
+  if not v_event.registration_open
+     or (v_event.registration_deadline is not null and current_date > v_event.registration_deadline)
+     or v_event.event_date < current_date then
+    raise exception 'El registro para este evento ya está cerrado.' using errcode = 'P0001';
+  end if;
+  -- Campo trampa contra registros automáticos
+  if coalesce(p ->> 'website', '') <> '' then
+    raise exception 'No fue posible completar el registro.' using errcode = 'P0001';
+  end if;
+  if coalesce((p ->> 'consent')::boolean, false) is not true then
+    raise exception 'Debes aceptar el uso de tus datos para continuar.' using errcode = 'P0001';
+  end if;
+
+  -- Limpieza y límites de longitud
+  v_clean := jsonb_build_object(
+    'first_name', left(trim(coalesce(p ->> 'first_name', '')), 80),
+    'last_name', left(trim(coalesce(p ->> 'last_name', '')), 120),
+    'email', nullif(left(lower(trim(coalesce(p ->> 'email', ''))), 160), ''),
+    'phone', nullif(left(trim(coalesce(p ->> 'phone', '')), 40), ''),
+    'institutional_id', nullif(upper(left(trim(coalesce(p ->> 'institutional_id', '')), 20)), ''),
+    'organization', nullif(left(trim(coalesce(p ->> 'organization', '')), 160), ''),
+    'position', nullif(left(trim(coalesce(p ->> 'position', '')), 120), ''),
+    'program', nullif(left(trim(coalesce(p ->> 'program', '')), 160), '')
+  );
+
+  if v_clean ->> 'first_name' = '' or v_clean ->> 'last_name' = '' then
+    raise exception 'Escribe tu nombre y apellidos.' using errcode = 'P0001';
+  end if;
+  if v_clean ->> 'email' is not null and (v_clean ->> 'email') !~* '^[^@\s]+@[^@\s]+\.[^@\s]+$' then
+    raise exception 'El correo electrónico no es válido.' using errcode = 'P0001';
+  end if;
+  -- Campos obligatorios definidos por el tipo de registro
+  for v_req in select jsonb_array_elements_text(coalesce(v_event.form_config -> 'public_required', '[]'::jsonb)) loop
+    if coalesce(v_clean ->> v_req, '') = '' then
+      raise exception 'Falta completar un campo obligatorio.' using errcode = 'P0001';
+    end if;
+  end loop;
+
+  -- Campos personalizados del evento: solo se guardan los definidos en el evento
+  for v_cf in select value from jsonb_array_elements(coalesce(v_event.form_config -> 'custom', '[]'::jsonb)) loop
+    v_val := p -> 'custom_answers' -> (v_cf ->> 'key');
+    if coalesce((v_cf ->> 'required')::boolean, false)
+       and (v_val is null or jsonb_typeof(v_val) = 'null' or trim(coalesce(v_val #>> '{}', '')) = '') then
+      raise exception 'Falta completar: %', v_cf ->> 'label' using errcode = 'P0001';
+    end if;
+    if v_val is not null and jsonb_typeof(v_val) <> 'null' then
+      v_answers := v_answers || jsonb_build_object(v_cf ->> 'key',
+        case jsonb_typeof(v_val) when 'string' then to_jsonb(left(v_val #>> '{}', 300)) else v_val end);
+    end if;
+  end loop;
+
+  if public._find_registration(v_event.id, v_clean) is not null then
+    raise exception 'Ya estás registrado en este evento.' using errcode = 'P0001';
+  end if;
+  v_left := public._remaining_capacity(v_event.id);
+  if v_left is not null and v_left <= 0 then
+    raise exception 'El evento alcanzó su cupo máximo.' using errcode = 'P0001';
+  end if;
+
+  -- Clasificación: externos -> Otra / Externo; comunidad Tec según matrícula (A = alumno, L = colaborador/profesor)
+  if v_event.registration_template = 'comunidad_tec' then
+    v_t := upper(left(coalesce(v_clean ->> 'institutional_id', ''), 1));
+    v_guest := case v_t when 'A' then 'estudiante' when 'L' then 'profesor' else 'otro' end;
+  elsif v_event.registration_template in ('externos_basico', 'externos_alimentos') then
+    v_guest := 'estudiante';
+    v_clean := v_clean || jsonb_build_object('school_id', 5);
+  elsif v_event.registration_template in ('visitantes', 'visitantes_alimentos') then
+    v_guest := 'externo';
+    v_clean := v_clean || jsonb_build_object('school_id', 5);
+  else
+    v_guest := 'otro';
+  end if;
+
+  v_person := public._upsert_person(v_clean);
+
+  insert into public.registrations (event_id, person_id, guest_type, status, requires_food, diet_type,
+                                    diet_other, custom_answers, source, created_by)
+  values (v_event.id, v_person, v_guest,
+          case when v_event.requires_confirmation then 'pendiente' else 'registrado' end::public.registration_status,
+          v_event.food_enabled and coalesce((p ->> 'requires_food')::boolean, false),
+          case when v_event.food_enabled then nullif(p ->> 'diet_type', '')::public.diet_type end,
+          case when v_event.food_enabled then nullif(left(trim(coalesce(p ->> 'diet_other', '')), 120), '') end,
+          v_answers, 'formulario', null)
+  returning id, qr_token into v_reg, v_qr;
+
+  if v_event.food_enabled and (coalesce((p ->> 'has_allergies')::boolean, false) or coalesce((p ->> 'has_restrictions')::boolean, false)) then
+    insert into public.registration_health (registration_id, event_id, has_allergies, allergies,
+                                            has_restrictions, restrictions, notes, updated_by)
+    values (v_reg, v_event.id,
+            coalesce((p ->> 'has_allergies')::boolean, false),
+            coalesce(array(select left(x, 60) from jsonb_array_elements_text(coalesce(p -> 'allergies', '[]'::jsonb)) x limit 15), '{}'),
+            coalesce((p ->> 'has_restrictions')::boolean, false),
+            nullif(left(trim(coalesce(p ->> 'restrictions', '')), 300), ''),
+            nullif(left(trim(coalesce(p ->> 'food_notes', '')), 300), ''),
+            null);
+  end if;
+
+  return jsonb_build_object('qr_token', v_qr, 'event_name', v_event.name, 'event_date', v_event.event_date,
+                            'start_time', v_event.start_time, 'status',
+                            case when v_event.requires_confirmation then 'pendiente' else 'registrado' end);
+end $$;
+
